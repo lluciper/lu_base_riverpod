@@ -110,6 +110,11 @@ class S {
     );
   }
 
+  /// `Loading`
+  String get loading {
+    return Intl.message('Loading', name: 'loading', desc: '', args: []);
+  }
+
   /// `CANCEL`
   String get cancel_button_dialog {
     return Intl.message(
@@ -228,46 +233,6 @@ class S {
       desc: '',
       args: [],
     );
-  }
-
-  /// `Language`
-  String get language {
-    return Intl.message('Language', name: 'language', desc: '', args: []);
-  }
-
-  /// `English`
-  String get language_english {
-    return Intl.message(
-      'English',
-      name: 'language_english',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Vietnamese`
-  String get language_vietnam {
-    return Intl.message(
-      'Vietnamese',
-      name: 'language_vietnam',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Theme mode`
-  String get theme_mode {
-    return Intl.message('Theme mode', name: 'theme_mode', desc: '', args: []);
-  }
-
-  /// `Dark`
-  String get dark_mode {
-    return Intl.message('Dark', name: 'dark_mode', desc: '', args: []);
-  }
-
-  /// `Light`
-  String get light_mode {
-    return Intl.message('Light', name: 'light_mode', desc: '', args: []);
   }
 
   /// `An unknown error occurred. Please try again later.`

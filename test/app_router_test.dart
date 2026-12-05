@@ -9,7 +9,6 @@ import 'package:lubaseriverpod/resources/generated/l10n.dart';
 import 'package:lubaseriverpod/view/features/detail/detail_page.dart';
 import 'package:lubaseriverpod/view/features/home/home_page.dart';
 import 'package:lubaseriverpod/view/features/login/login_page.dart';
-import 'package:visibility_detector/visibility_detector.dart';
 
 import 'helpers/fakes.dart';
 
@@ -17,11 +16,6 @@ const _homeLink = 'lubaseriverpod://app/home';
 const _loginLink = 'lubaseriverpod://app/login';
 
 void main() {
-  setUpAll(() async {
-    await S.load(const Locale('en'));
-    VisibilityDetectorController.instance.updateInterval = Duration.zero;
-  });
-
   late FakeAuthRepository auth;
   late GoRouter router;
 
@@ -37,13 +31,17 @@ void main() {
     WidgetTester tester, {
     String link = '/',
     bool loggedIn = true,
+    List<RouteBase> extraRoutes = const [],
   }) async {
     tester.binding.platformDispatcher.defaultRouteNameTestValue = link;
     addTearDown(
       tester.binding.platformDispatcher.clearDefaultRouteNameTestValue,
     );
     auth = FakeAuthRepository(loggedIn: loggedIn);
-    router = createAppRouter(refreshListenable: auth.sessionEnded);
+    router = createAppRouter(
+      refreshListenable: auth.sessionEnded,
+      routes: [...$appRoutes, ...extraRoutes],
+    );
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -77,23 +75,41 @@ void main() {
     expect(find.text(S.current.welcome), findsOneWidget);
   });
 
-  testWidgets('cold-start link to login opens Login', (tester) async {
-    await launch(tester, link: _loginLink);
+  testWidgets('without a token, a cold-start link to login opens Login', (
+    tester,
+  ) async {
+    await launch(tester, link: _loginLink, loggedIn: false);
     expect(find.byType(LoginPage), findsOneWidget);
   });
 
-  testWidgets('links received while running switch to Home and Login', (
-    tester,
-  ) async {
-    await launch(tester, link: _loginLink);
-    expect(find.byType(LoginPage), findsOneWidget);
+  group('Login with a token goes Home', () {
+    testWidgets('a cold-start link to login opens Home', (tester) async {
+      await launch(tester, link: _loginLink);
 
-    await openLink(tester, _homeLink);
-    expect(find.byType(HomePage), findsOneWidget);
+      expect(find.byType(HomePage), findsOneWidget);
+      expect(find.byType(LoginPage), findsNothing);
+    });
 
-    await openLink(tester, _loginLink);
-    expect(find.byType(LoginPage), findsOneWidget);
-    expect(find.byType(HomePage), findsNothing);
+    testWidgets('a link to login while running goes to Home', (tester) async {
+      await launch(tester, link: 'lubaseriverpod://app/home/detail?id=1');
+
+      await openLink(tester, _loginLink);
+
+      expect(find.byType(HomePage), findsOneWidget);
+      expect(find.byType(LoginPage), findsNothing);
+      expect(router.canPop(), isFalse); // like any link: the stack is replaced
+    });
+
+    testWidgets('a link to login with "from" opens Home too', (tester) async {
+      await launch(
+        tester,
+        link: 'lubaseriverpod://app/login?from=%2Fhome%2Fdetail%3Fid%3D42',
+      );
+
+      expect(find.byType(HomePage), findsOneWidget);
+      expect(find.byType(DetailPage), findsNothing);
+      expect(find.byType(LoginPage), findsNothing);
+    });
   });
 
   testWidgets('without a token, a link to home lands on Login', (tester) async {
@@ -101,6 +117,110 @@ void main() {
 
     expect(find.byType(LoginPage), findsOneWidget);
     expect(find.byType(HomePage), findsNothing);
+  });
+
+  group('login guard covers routes that do not declare one', () {
+    // Only in these tests: top-level routes added without a redirect, like a
+    // project adding `/settings` later.
+    GoRoute screen(String path) =>
+        GoRoute(path: path, builder: (_, _) => Text('screen $path'));
+    final extraRoutes = [
+      screen('/settings'),
+      screen('/login/help'),
+      screen('/loginhelp'),
+      screen('/:username/posts'),
+    ];
+
+    testWidgets('without a token, a new top-level route lands on Login', (
+      tester,
+    ) async {
+      await launch(
+        tester,
+        link: 'lubaseriverpod://app/settings?tab=2',
+        loggedIn: false,
+        extraRoutes: extraRoutes,
+      );
+
+      expect(find.byType(LoginPage), findsOneWidget);
+      expect(find.text('screen /settings'), findsNothing);
+      expect(
+        router.state.uri.queryParameters['from'],
+        '/settings?tab=2',
+        reason: 'login then continues to the requested screen',
+      );
+    });
+
+    testWidgets('with a token, the new route opens', (tester) async {
+      await launch(
+        tester,
+        link: 'lubaseriverpod://app/settings',
+        extraRoutes: extraRoutes,
+      );
+      expect(find.text('screen /settings'), findsOneWidget);
+    });
+
+    testWidgets('session ending on the new route moves to Login', (
+      tester,
+    ) async {
+      await launch(
+        tester,
+        link: 'lubaseriverpod://app/settings',
+        extraRoutes: extraRoutes,
+      );
+
+      await auth.logout();
+      await settle(tester);
+
+      expect(find.byType(LoginPage), findsOneWidget);
+    });
+
+    testWidgets('a path below a public path is public', (tester) async {
+      await launch(
+        tester,
+        link: 'lubaseriverpod://app/login/help',
+        loggedIn: false,
+        extraRoutes: extraRoutes,
+      );
+      expect(find.text('screen /login/help'), findsOneWidget);
+    });
+
+    testWidgets('a URL under a public path matching another route is not', (
+      tester,
+    ) async {
+      // `/login` has no `posts` below it: go_router matches `/:username/posts`.
+      await launch(
+        tester,
+        link: 'lubaseriverpod://app/login/posts',
+        loggedIn: false,
+        extraRoutes: extraRoutes,
+      );
+
+      expect(find.byType(LoginPage), findsOneWidget);
+      expect(find.text('screen /:username/posts'), findsNothing);
+    });
+
+    testWidgets('a path that only starts with the same letters is not', (
+      tester,
+    ) async {
+      await launch(
+        tester,
+        link: 'lubaseriverpod://app/loginhelp',
+        loggedIn: false,
+        extraRoutes: extraRoutes,
+      );
+      expect(find.byType(LoginPage), findsOneWidget);
+    });
+  });
+
+  test('isInAppLocation accepts only paths inside the app', () {
+    expect(isInAppLocation('/'), isTrue);
+    expect(isInAppLocation('/home/detail?id=42'), isTrue);
+    // go_router would open the path of these, ignoring scheme and host.
+    expect(isInAppLocation('//evil.example/home'), isFalse);
+    expect(isInAppLocation('https://evil.example/home'), isFalse);
+    expect(isInAppLocation('lubaseriverpod://app/home'), isFalse);
+    expect(isInAppLocation('home'), isFalse);
+    expect(isInAppLocation(''), isFalse);
   });
 
   group('entry point', () {
@@ -125,17 +245,6 @@ void main() {
   });
 
   group('session end', () {
-    testWidgets('session ending on Home moves to Login', (tester) async {
-      await launch(tester, link: _homeLink);
-
-      await auth
-          .logout(); // e.g. interceptor cleared tokens after refresh failed
-      await settle(tester);
-
-      expect(find.byType(LoginPage), findsOneWidget);
-      expect(find.byType(HomePage), findsNothing);
-    });
-
     testWidgets('session ending on Detail moves to Login', (tester) async {
       await launch(tester, link: 'lubaseriverpod://app/home/detail?id=1');
 
@@ -144,6 +253,29 @@ void main() {
 
       expect(find.byType(LoginPage), findsOneWidget);
       expect(find.byType(DetailPage), findsNothing);
+    });
+
+    testWidgets('logging in again returns to the screen opened from Home', (
+      tester,
+    ) async {
+      await launch(tester, link: _homeLink);
+      await tester.tap(find.text(S.current.home_open_detail));
+      await settle(tester);
+
+      await auth.logout(); // e.g. the refresh was rejected
+      await settle(tester);
+      expect(find.byType(LoginPage), findsOneWidget);
+
+      Finder field(String label) => find.widgetWithText(TextFormField, label);
+      await tester.enterText(field(S.current.email), 'user@example.com');
+      await tester.enterText(field(S.current.password), '12345678');
+      await tester.pump();
+      final login = find.widgetWithText(ElevatedButton, S.current.login_button);
+      await tester.ensureVisible(login);
+      await tester.tap(login);
+      await settle(tester);
+
+      expect(find.byType(DetailPage), findsOneWidget);
     });
 
     testWidgets('logout button returns to Login with no way back', (
@@ -192,19 +324,6 @@ void main() {
         link: 'lubaseriverpod://app/home/detail?id=Xin%20ch%C3%A0o',
       );
       expect(find.text(shown('Xin chào')), findsOneWidget);
-    });
-
-    testWidgets('without a token, a link to detail lands on Login', (
-      tester,
-    ) async {
-      await launch(
-        tester,
-        link: 'lubaseriverpod://app/home/detail?id=42',
-        loggedIn: false,
-      );
-
-      expect(find.byType(LoginPage), findsOneWidget);
-      expect(find.byType(DetailPage), findsNothing);
     });
 
     testWidgets('Home button opens Detail without a param', (tester) async {

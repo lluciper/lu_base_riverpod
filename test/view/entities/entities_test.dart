@@ -1,12 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lubaseriverpod/resources/generated/l10n.dart';
 import 'package:lubaseriverpod/view/entities/email_entity.dart';
 import 'package:lubaseriverpod/view/entities/password_entity.dart';
 
 void main() {
-  setUpAll(() => S.load(const Locale('en')));
-
   group('EmailEntity', () {
     test('pure() has no error and is not valid', () {
       final email = EmailEntity.pure();
@@ -28,6 +25,12 @@ void main() {
       final email = EmailEntity.create('user@example.com');
       expect(email.valid, isTrue);
       expect(email.errorText(), isNull);
+    });
+
+    test('spaces around it (paste, autofill) are dropped', () {
+      final email = EmailEntity.create(' user@example.com \n');
+      expect(email.valid, isTrue);
+      expect(email.value, 'user@example.com'); // the value the form sends
     });
   });
 

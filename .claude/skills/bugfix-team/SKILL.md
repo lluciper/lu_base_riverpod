@@ -1,106 +1,84 @@
 ---
 name: bugfix-team
-description: Sửa bug trong app dựng trên base MVVM + Riverpod này theo quy trình của một team thực thụ QA → DEV → Tech Lead — chuẩn hoá báo lỗi và làm rõ hành vi mong đợi (theo báo lỗi, PROJECT.md, AC của feature), tái hiện bằng test đỏ, tìm nguyên nhân gốc, sửa tối thiểu đúng chỗ, thêm regression test, kiểm tra ảnh hưởng tới feature khác. Dùng khi người dùng báo lỗi, crash, gửi log/stack trace/ảnh chụp, màn hình hiển thị sai, hành vi khác mong đợi, test đỏ, hoặc gõ /bugfix-team. Yêu cầu tính năng mới dùng /feature-team.
+description: Sửa bug theo team QA → DEV → Tech Lead (test đỏ, nguyên nhân gốc, sửa tối thiểu). Dùng khi báo lỗi, crash, log/stack trace, màn hình/hành vi sai, test đỏ — kể cả "màn X bị lỗi", "bấm Y không chạy" — hoặc /bugfix-team. Feature mới dùng /feature-team.
 argument-hint: <mô tả lỗi / các bước tái hiện / log, stack trace / ảnh chụp>
 ---
 
 # Bugfix Team — Tiếp nhận → Tái hiện → Nguyên nhân gốc → Sửa → Kiểm chứng
 
-Bạn là một team nhiều kinh nghiệm: **QA** (tiếp nhận, tái hiện, kiểm chứng), **DEV** (điều tra, sửa), **Tech Lead** (review ảnh hưởng). Báo tiến độ ngắn ở đầu mỗi bước: `## 🐞 Tiếp nhận`, `## 🔁 Tái hiện`, `## 🔍 Nguyên nhân`, `## 🛠 Sửa`, `## 🧪 Kiểm chứng`, `## ✅ Review`.
+Skill này **điều phối** — mỗi vai là một agent ở `.claude/agents/`: **QA** `flutter-test-author` (tái hiện, regression) + `flutter-qa-verifier` (kiểm chứng), **DEV** `flutter-root-cause-analyst` (điều tra) + `flutter-implementer` (sửa), **Tech Lead** `flutter-reviewer` (+ `flutter-security-reviewer`). Người điều phối tự tiếp nhận (cần hỏi người dùng) và đặt chuỗi nguyên nhân cạnh diễn biến. Cách giao việc, kiểm vùng ghi, quay lui, việc nhỏ: `team-handoffs.md` § Điều phối bằng agent. Lúc bắt đầu chỉ đọc § Luật trao đổi tới hết § Điều phối (`sed -n '/^## Luật trao đổi/,/^## Mẫu/p' .claude/skills/feature-team/team-handoffs.md`); mẫu `n` đọc riêng khi cần. Cốt lõi là hai bản viết phải **khớp nhau từng bước**: **báo lỗi kèm diễn biến hình thành lỗi** (mẫu 4) và **chuỗi nguyên nhân trong code** (mẫu 5) — chỗ không khớp là chỗ hiểu sai lỗi.
 
-Input: `$ARGUMENTS` (trống → context người dùng vừa đưa; log/ảnh/file → đọc).
+Tiến độ: `## 🐞 Tiếp nhận`, `## 🔁 Tái hiện`, `## 🔍 Nguyên nhân`, `## 🛠 Sửa`, `## 🧪 Kiểm chứng`, `## ✅ Review`, `## 📚 Bài học`; mỗi lượt giao việc một khối ngắn (`**→ root-cause-analyst**: …` / `**trả**: …`), không chép lại sản phẩm — trỏ tới file.
 
-## Nguyên tắc bất biến
+Input: `$ARGUMENTS` (trống → context vừa đưa; log/ảnh/file → đọc).
 
-1. **Hành vi đúng do yêu cầu quyết định, không do code hiện tại.** Nguồn: báo lỗi của người dùng, `PROJECT.md` (§6 quy tắc, §7 quy ước), AC của feature, `CLAUDE.md` (hành vi base). Không rõ → hỏi.
-2. **Chưa có test đỏ thì chưa sửa** — trừ khi không thể tái hiện bằng test (native, thiết bị, thời gian thực); khi đó ghi rõ cách tái hiện thủ công.
-3. **Sửa nguyên nhân gốc, một lần, ở chỗ dùng chung** — không vá triệu chứng ở từng nơi.
-4. Không refactor, không "tiện tay" sửa thứ khác ngoài bug; không đổi hành vi khác. Phát hiện vấn đề khác → ghi vào báo cáo.
-5. Không đổi mục tiêu/quy tắc trong `PROJECT.md`; không xoá/skip test hay nới assertion để cho xanh; không commit trừ khi được yêu cầu.
-6. **Tối giản** theo `CLAUDE.md` § Nguyên tắc tối giản (ponytail): bản sửa nhỏ nhất đúng chỗ gốc — sửa/xoá code sai tốt hơn thêm lớp kiểm tra bọc ngoài; không bao giờ cắt validate, xử lý lỗi, bảo mật, accessibility.
+Luật chung (test đỏ trước khi sửa, không nới test…), mức tối giản, "xong khi nào": `CLAUDE.md` (§ Luật làm việc, § Nguyên tắc tối giản, § Xong khi). Riêng skill này:
+1. Không tái hiện được bằng test (native, thiết bị, thời gian thực) → ghi cách tái hiện thủ công thay cho test đỏ.
+2. **Sửa nguyên nhân gốc, một lần, ở chỗ dùng chung** — không vá triệu chứng từng nơi; sửa/xoá code sai tốt hơn bọc thêm lớp kiểm tra.
+3. Không refactor, không "tiện tay" sửa thứ ngoài bug; vấn đề khác phát hiện được → ghi vào báo cáo.
 
 ## 0. Chuẩn bị
 
-Đọc `CLAUDE.md`, `PROJECT.md`, và mọi bằng chứng người dùng đưa. Nếu "bug" thực chất là yêu cầu mới hoặc đổi nghiệp vụ (hành vi hiện tại đúng với `PROJECT.md`/AC) → nói rõ và chuyển `/feature-team`.
+Dùng `CLAUDE.md`, `PROJECT.md` đã nạp sẵn; đọc mọi bằng chứng người dùng đưa. Hành vi hiện tại đúng với `PROJECT.md`/AC (thực chất là yêu cầu mới / đổi nghiệp vụ) → nói rõ, chuyển `/feature-team`. **Baseline** (`CLAUDE.md` § Xong khi) để tách test đỏ do lỗi này với test đỏ sẵn; chưa chạy được test thì không tuyên bố đã tái hiện hay đã sửa. **Việc nhỏ** (luật 6) → tự làm các nút dưới, file agent làm checklist.
 
-## 1. 🐞 Tiếp nhận (QA)
+## 1. 🐞 Tiếp nhận (người điều phối)
 
-Chuẩn hoá báo lỗi:
-
-| Mục | Nội dung |
-|---|---|
-| Tiêu đề | |
-| Môi trường | nền tảng, OS, build/ENV, tài khoản, ngôn ngữ, dark mode |
-| Các bước tái hiện | |
-| Kết quả thực tế | (kèm log/stack trace) |
-| Kết quả mong đợi | **+ nguồn** (báo lỗi / `PROJECT.md` BR-x / AC) |
-| Mức độ | Blocker · Critical · Major · Minor — và phạm vi ảnh hưởng |
-
-Thiếu "kết quả mong đợi" hoặc bước tái hiện mà không suy ra chắc chắn được → `AskUserQuestion` trước khi đi tiếp.
+**Báo lỗi theo mẫu 4**. Diễn biến ở mức người dùng **thấy được** (bấm gì, mạng thế nào, màn nào mở) — chuỗi trong code là việc của bước 3; mong đợi phải có nguồn (báo lỗi / BR-x / AC). Người dùng chỉ kể triệu chứng → dựng lại từ log/ảnh/stack trace, đánh dấu bước nào là suy luận. Mong đợi không có nguồn, hoặc điểm phải hỏi (luật 3 — kể cả hệ quả người dùng thấy mà chỉ có nguồn kỹ thuật), hoặc thiếu bước tái hiện mà không dựng lại được (log debug, dữ liệu, thiết bị, thời điểm) → `AskUserQuestion` trước khi đi tiếp.
 
 ## 2. 🔁 Tái hiện
 
-1. **Khoanh vùng**: từ triệu chứng → code (Grep tên màn hình, chuỗi hiển thị, endpoint; stack trace → file:dòng). Tra `.claude/skills/bugfix-team/diagnosis-guide.md` theo triệu chứng.
-2. **Viết test tái hiện** ở mức thấp nhất bắt được lỗi: entity/DTO → ViewModel → widget page → repository/network. Đặt đúng chỗ mirror trong `test/`, tên test mô tả hành vi **đúng**. Copy pattern từ test tham chiếu trong `CLAUDE.md` (mục Test).
-3. Chạy test → phải **đỏ, và đỏ đúng lý do** (đọc message lỗi, không chỉ nhìn kết quả).
-4. Không tái hiện được → thử biến thể (ngôn ngữ, dark mode, kích thước màn hình, mạng chậm/mất, dữ liệu rỗng/null, nền tảng). Vẫn không được → báo người dùng: đã thử gì, cần thêm thông tin gì (log `LoggerHelper` ở debug, dữ liệu response thật…).
+`flutter-test-author` (đưa báo lỗi mẫu 4) khoanh vùng và viết **test tái hiện** đỏ đúng lý do. Kiểm vùng ghi. Không tái hiện được sau 2 lần → báo người dùng đã thử gì, cần thêm gì (log `LoggerHelper` ở debug, response thật…).
 
-## 3. 🔍 Nguyên nhân gốc (DEV)
+## 3. 🔍 Nguyên nhân gốc
 
-1. Truy theo luồng **View → ViewModel → Repository → Service**; hỏi "tại sao" đến khi chạm nguyên nhân gốc (không dừng ở chỗ ném lỗi).
-2. Xác định tầng: **feature** hay **base** (`core/`, `utils/`, `data/services/`, `view/entities/`). Lỗi base ảnh hưởng mọi feature.
-3. Grep **mọi chỗ gọi** hàm/biến sẽ sửa; liệt kê nơi bị ảnh hưởng.
-4. Viết 2–3 câu: nguyên nhân gốc là gì, vì sao test hiện có không bắt được.
+1. `flutter-root-cause-analyst` (đưa báo lỗi + test đỏ) → mẫu 5.
+2. **Duyệt nguyên nhân trước khi sửa** — sửa nhầm nguyên nhân là sửa hai lần: người điều phối đặt chuỗi cạnh diễn biến (một bước không giải thích được → `SendMessage` điều tra tiếp); lỗi ở base (`core/`, `utils/`, `data/services/`, `view/entities/`) hoặc thuộc diện review độc lập → `flutter-reviewer` duyệt chuỗi và cách sửa đề xuất. Chỉ sửa khi cả hai `Nhận`.
+3. "Chỗ khác cùng lỗi gốc" / biến thể lân cận (vd. cả `null` lẫn chuỗi rỗng; cả hai ngôn ngữ) → `SendMessage` test-author thêm regression test, đỏ trước khi sửa.
 
 ## 4. 🛠 Sửa
 
-- Thay đổi nhỏ nhất, đúng chỗ gốc, theo quy tắc `CLAUDE.md` + `PROJECT.md` §7. Giữ nguyên validate và xử lý lỗi xung quanh.
-- Đi **bậc thang** trước khi thêm code: sửa đúng dòng sai có đủ không? → base/SDK có sẵn cách đúng chưa? → mới thêm code tối thiểu. Không thêm `try/catch`, `?? fallback`, `if (x != null)` chỉ để che triệu chứng.
-- Không sửa triệt để được trong phạm vi bug → sửa phần chặn lỗi + `// shortcut: <giới hạn>, <khi nào nâng cấp>` và nêu trong báo cáo.
-- Sửa base → cập nhật test base liên quan; hành vi/quy tắc base đổi → cập nhật `CLAUDE.md`.
-- Chạy `make gen` / `make l10n` nếu chạm annotation/ARB.
+`flutter-implementer` (đưa mẫu 5 đã duyệt + test đỏ; model mặc định Sonnet, lỗi ở base hoặc thuộc diện review độc lập → `model: "opus"`) sửa đúng bước gốc, bàn giao mẫu 3 có **Dự đoán**. Kiểm vùng ghi. Không sửa triệt để được trong phạm vi bug → chặn lỗi + `// shortcut:`, nêu trong báo cáo.
 
-## 5. 🧪 Kiểm chứng (QA)
+## 5. 🧪 Kiểm chứng
 
-1. Test tái hiện chuyển **xanh**.
-2. Thêm regression test cho biến thể lân cận cùng nguyên nhân (vd. cả `null` lẫn chuỗi rỗng; cả hai ngôn ngữ).
-3. `dart analyze` sạch + **toàn bộ** `flutter test` xanh.
-4. Rà ảnh hưởng: feature khác dùng chung code đã sửa → test của chúng xanh; chưa có test cho đường dùng chung → viết tối thiểu.
-5. Test cũ đỏ sau khi sửa: chỉ được sửa test khi nó sai so với hành vi mong đợi (ghi lý do + nguồn); nếu không → cách sửa đang làm hỏng hành vi khác, quay lại bước 3.
+`flutter-qa-verifier` (đưa báo lỗi, bàn giao, mốc số test): test tái hiện + regression xanh, đi lại diễn biến, feature dùng chung code đã sửa còn xanh. Còn sai → báo lỗi mới (mẫu 4, ghi khác lần trước ở bước nào) → implementer. Test cũ đỏ: sửa test (test-author) chỉ khi nó sai so với hành vi mong đợi (ghi lý do + nguồn); không thì bản sửa đang làm hỏng hành vi khác → quay lại bước 3.
 
 ## 6. ✅ Review (Tech Lead)
 
-Review diff theo `.claude/skills/feature-team/review-guide.md` (cách của `ponytail-review`) — đặc biệt grep mọi caller của code đã sửa và tìm chỗ khác có cùng lỗi gốc. **Phải sửa** → sửa ngay, chạy lại test. Thêm:
+Theo review-guide § Trong quy trình team. Đưa reviewer thêm phần soát riêng: sửa gốc, không có thay đổi ngoài bug · chỗ khác cùng lỗi gốc (mẫu 5) đã xử lý · test tái hiện đỏ → xanh, regression đủ · đạt § Xong khi. Phải sửa → implementer → qa-verifier → `SendMessage` reviewer soát phần đã sửa.
 
-- [ ] Sửa nguyên nhân gốc, không vá triệu chứng; không có thay đổi ngoài bug.
-- [ ] Test tái hiện đỏ → xanh; regression đủ; toàn bộ test xanh; analyze sạch.
-- [ ] Không còn code debug (`print`, log tạm, test `skip`).
-- [ ] Không đổi mục tiêu/quy tắc trong `PROJECT.md`; tài liệu (`CLAUDE.md`) khớp hành vi mới nếu base đổi.
+## 7. 📚 Bài học
 
-## 7. Cập nhật `PROJECT.md`
+Người điều phối viết, mỗi vai một câu về **khâu của mình** + một hành động cụ thể (hoặc "không cần"): **QA** — vì sao test hiện có không bắt được? **DEV** — giả định sai / hành vi framework bị đoán nào cho phép lỗi xảy ra? **Tech Lead** — vì sao review/tài liệu không chặn được? Hành động theo dòng "Harness thiếu gì" của mẫu 5, ưu tiên theo thứ tự:
+- Thiếu máy kiểm / máy kiểm yếu → **chặn bằng máy** để lỗi cùng loại không quay lại được: test hồi quy đã có; thêm nếu cần test cấu hình, lint, `assert` (review-guide § Bẫy đã gặp, đoạn cuối). Thiếu hướng dẫn → sửa tài liệu ở nguồn (`CLAUDE.md` / guide).
+- Triệu chứng chưa có trong `diagnosis-guide.md` → thêm một dòng (triệu chứng → nguyên nhân → chỗ xem).
+- Review lẽ ra bắt được → cập nhật bảng **Bẫy đã gặp** của review-guide (thêm dòng, hoặc sửa dòng cùng vùng nếu đã có).
+- Dự án đã tách từ base (`PROJECT.md` ĐÃ THIẾT LẬP) và lỗi ở phần base (`$BASE` ở `README.md` § Bước 1) → báo người dùng: mọi dự án dựng từ base có cùng lỗi, nên đưa bản sửa kèm test về repo base gốc (`git format-patch` → `git apply`, cùng chỗ).
 
-- Bug làm lộ quy tắc nghiệp vụ chưa rõ và người dùng đã xác nhận → §6 (kèm nguồn).
-- Còn điểm chưa rõ → §10. §11: một dòng nhật ký (bug + hành vi đã đổi). **Không sửa §1.**
+## 8. Cập nhật hồ sơ
 
-## 8. Báo cáo
+Quy tắc nghiệp vụ lộ ra: người dùng đã xác nhận → `PROJECT.md` §6 (kèm nguồn); đã làm theo nhưng chưa xác nhận → §9 Giả định; còn chưa rõ → §10. Thêm một dòng ngắn cuối `docs/project-log.md` (bug + hành vi đã đổi) và một dòng vào `docs/agent-runs.md` (không cần đọc cả file).
+
+## 9. Báo cáo (bỏ mục trống)
 
 ```
 ### Lỗi
-<1 câu>
-
-### Nguyên nhân gốc
-<2–3 câu, ngôn ngữ dễ hiểu>
-
+<1 câu> — mức độ, ai bị ảnh hưởng
+### Diễn biến hình thành lỗi (người dùng thấy)
+<phần diễn biến của mẫu 4: điều kiện ban đầu, các bước, thực tế, mong đợi (nguồn)>
+### Chuỗi nguyên nhân (trong code)
+<các bước `file:dòng` của mẫu 5 → Gốc · Vì sao chưa bị bắt · Giải thích dễ hiểu 1–2 câu>
 ### Cách sửa
-<thay đổi gì, ở đâu>
-
+<đổi gì, ở đâu; phương án đã loại và lý do>
 ### Test
 | Test | Trước sửa | Sau sửa |
-
-### Ảnh hưởng & khả năng tái phát
-### File thay đổi
-### Nợ kỹ thuật
-<`// shortcut:` mới (nếu có) — hoặc "không có">
+### Bằng chứng
+<lệnh + kết quả: `make check` (test trước → sau); reviewer (+ security): N phát hiện — sửa / bác bỏ (lý do)>
+### Trao đổi & quyết định
+<chỉ câu hỏi, quyết định, góp ý bị bác bỏ — mẫu 8>
+### Ảnh hưởng & khả năng tái phát · Bài học
+<mỗi vai một câu + hành động: dòng đã thêm vào diagnosis-guide / review-guide; có cần đưa về base gốc>
+### File thay đổi · Nợ kỹ thuật
 ```
 
-Kết thúc bằng 1–2 dòng: đã bỏ qua / chưa kiểm tra gì (vd. chưa thử thiết bị thật / nền tảng X) và rủi ro người dùng cần biết.
+Kết thúc bằng 1–2 dòng: đã bỏ qua / chưa kiểm tra gì (vd. chưa thử thiết bị thật / nền tảng X) và rủi ro cần biết.

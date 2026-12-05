@@ -2,33 +2,36 @@ part of 'resources.dart';
 
 class ColorsDefine {
   const ColorsDefine({
-    required this.blueMain,
     required this.background,
     required this.text,
-    required this.textLighter,
     required this.primary,
   });
 
-  final Color blueMain;
   final Color background;
   final Color text;
-  final Color textLighter;
+
+  /// Text and accents on [background] (AppBar actions, text buttons), and the
+  /// fill under the scheme's derived onPrimary (filled buttons): keep 4.5:1
+  /// contrast with both, as both themes do.
   final Color primary;
 
   static const colorsLight = ColorsDefine(
-    blueMain: Colors.blue,
     background: Colors.white,
     text: Colors.black,
-    textLighter: Color(0xFF637180),
     primary: Color(0xFF056EDB),
   );
 
   static const colorsDark = ColorsDefine(
-    blueMain: Colors.blue,
     // Opaque: a translucent page background shows the page below during transitions.
     background: Color(0xFF121212),
     text: Colors.white,
-    textLighter: Color(0xFF637180),
-    primary: Color(0xFF056EDB),
+    // The light primary, lighter (same hue): 0xFF056EDB is 3.8:1 here,
+    // this one 7.2:1 (and 5.0:1 under onPrimary).
+    primary: Color(0xFF50A4FB),
   );
+
+  static ColorsDefine of(Brightness brightness) => switch (brightness) {
+    Brightness.light => colorsLight,
+    Brightness.dark => colorsDark,
+  };
 }

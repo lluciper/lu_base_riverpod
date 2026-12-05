@@ -14,16 +14,31 @@ class Dependence {
       await SharedPreferences.getInstance(),
     );
 
-    final secureStorage = SecureStorage(const FlutterSecureStorage());
+    // iOS: readable while the device is locked (push, background fetch, a 401
+    // right after locking), or a failed read would end the session.
+    // Tokens saved at the old default level stay readable and move to this
+    // one on their next save (flutter_secure_storage_darwin 0.4).
+    final session = AuthSession(
+      SecureStorage(
+        const FlutterSecureStorage(
+          iOptions: IOSOptions(
+            accessibility: KeychainAccessibility.first_unlock_this_device,
+          ),
+        ),
+      ),
+    );
 
     // iOS keeps Keychain items after uninstall, so a reinstall would start
     // "logged in" with stale tokens. Preferences are wiped on uninstall: use
     // them to detect the first launch of this install.
     if (sharedPreference.getString(LocalStorageKey.installed) == null) {
-      await secureStorage.clearTokens();
+      await session.end();
       await sharedPreference.setString(LocalStorageKey.installed, '1');
     }
 
+    // Dio defaults kept: any 2xx succeeds; each timeout keeps its own type
+    // (after a receiveTimeout the server may have the request: never resend
+    // a POST on it).
     final dio = Dio(
       BaseOptions(
         baseUrl: appFlavor.baseUrl,
@@ -32,9 +47,9 @@ class Dependence {
       ),
     );
     dio.interceptors.addAll([
-      DioInterceptor(dio, secureStorage),
-      // Debug only: it stringifies every body on the UI isolate. Dio's own
-      // LogInterceptor would also print tokens in release builds.
+      DioInterceptor(dio, session),
+      // Debug only (bodies and headers: DevTools → Network). Dio's own
+      // LogInterceptor would print bodies and tokens, in release builds too.
       if (kDebugMode) LoggerInterceptor(),
     ]);
 
@@ -42,10 +57,10 @@ class Dependence {
       overrides: [
         repositoryProvider.overrideWithValue(
           Repository(
-            Services(DioClient(dio), sharedPreference, secureStorage),
+            Services(DioClient(dio), sharedPreference, session),
             // shortcut: the dev API has no login endpoint yet, so development
             // logs in with fake tokens; set false once it does.
-            demoLogin: appFlavor.appFlavorType == AppFlavorType.development,
+            demoLogin: appFlavor == AppFlavor.development,
           ),
         ),
       ],

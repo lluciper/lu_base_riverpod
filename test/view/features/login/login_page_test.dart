@@ -8,18 +8,12 @@ import 'package:lubaseriverpod/data/index.dart';
 import 'package:lubaseriverpod/resources/generated/l10n.dart';
 import 'package:lubaseriverpod/view/features/detail/detail_page.dart';
 import 'package:lubaseriverpod/view/features/home/home_page.dart';
-import 'package:visibility_detector/visibility_detector.dart';
 
 import '../../../helpers/fakes.dart';
 
 void main() {
   late FakeAuthRepository auth;
   late GoRouter router;
-
-  setUpAll(() async {
-    await S.load(const Locale('en'));
-    VisibilityDetectorController.instance.updateInterval = Duration.zero;
-  });
 
   setUp(() => auth = FakeAuthRepository());
 
@@ -31,7 +25,8 @@ void main() {
     addTearDown(
       tester.binding.platformDispatcher.clearDefaultRouteNameTestValue,
     );
-    router = createAppRouter();
+    // Wired like routerProvider: a login also ends the previous session.
+    router = createAppRouter(refreshListenable: auth.sessionEnded);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -97,6 +92,64 @@ void main() {
     expect(auth.requests.single.password, '12345678');
   });
 
+  group('keyboard', () {
+    EditableText editable(WidgetTester tester, String label) =>
+        tester.widget<EditableText>(
+          find.descendant(
+            of: field(label),
+            matching: find.byType(EditableText),
+          ),
+        );
+
+    testWidgets('next on email moves to password, done there logs in', (
+      tester,
+    ) async {
+      await pumpLoginPage(tester);
+      await tester.enterText(field(S.current.email), 'user@example.com');
+      // The key the keyboard shows; the test input sends any action anyway.
+      expect(
+        editable(tester, S.current.email).textInputAction,
+        TextInputAction.next,
+      );
+
+      await tester.testTextInput.receiveAction(TextInputAction.next);
+      await tester.pump();
+      expect(editable(tester, S.current.password).focusNode.hasFocus, isTrue);
+
+      tester.testTextInput.enterText('12345678');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      expect(auth.requests.single.password, '12345678');
+      expect(find.byType(HomePage), findsOneWidget);
+    });
+
+    testWidgets('done with an invalid form does not log in', (tester) async {
+      await pumpLoginPage(tester);
+      await tester.enterText(field(S.current.email), 'user@example.com');
+      await tester.enterText(field(S.current.password), '123');
+
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      expect(auth.requests, isEmpty);
+    });
+
+    testWidgets('the fields offer the saved email and password', (
+      tester,
+    ) async {
+      await pumpLoginPage(tester);
+
+      expect(editable(tester, S.current.email).autofillHints, [
+        AutofillHints.email,
+      ]);
+      expect(editable(tester, S.current.password).autofillHints, [
+        AutofillHints.password,
+      ]);
+      expect(find.byType(AutofillGroup), findsOneWidget);
+    });
+  });
+
   testWidgets('a successful login replaces the stack with Home', (
     tester,
   ) async {
@@ -147,14 +200,14 @@ void main() {
   testWidgets('a "from" that is not an in-app path falls back to Home', (
     tester,
   ) async {
-    await pumpLoginPage(
-      tester,
-      link: '/login?from=${Uri.encodeComponent('https://evil.example')}',
-    );
+    // With a path: go_router would open it, ignoring scheme and host.
+    final from = Uri.encodeComponent('https://evil.example/home/detail?id=1');
+    await pumpLoginPage(tester, link: '/login?from=$from');
 
     await fillValidForm(tester);
     await tapLogin(tester);
 
     expect(find.byType(HomePage), findsOneWidget);
+    expect(find.byType(DetailPage), findsNothing);
   });
 }

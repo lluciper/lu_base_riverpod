@@ -1,12 +1,9 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lubaseriverpod/resources/generated/l10n.dart';
 import 'package:lubaseriverpod/utils/index.dart';
 
 void main() {
-  setUpAll(() => S.load(const Locale('en')));
-
   group('ErrorHelper', () {
     final request = RequestOptions(path: '/x');
     DioException typed(DioExceptionType type) =>
@@ -49,6 +46,16 @@ void main() {
         S.current.unknown_error,
       );
       expect(ErrorHelper.getError(status(404)), S.current.unknown_error);
+    });
+
+    test('an empty or non-string msg falls back to error', () {
+      for (final msg in ['', 42, null]) {
+        expect(
+          ErrorHelper.getError(status(400, {'msg': msg, 'error': 'Bad input'})),
+          'Bad input',
+          reason: 'msg: $msg',
+        );
+      }
     });
 
     test('5xx shows server_error, never the server text', () {

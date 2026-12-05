@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app_router.dart';
 import 'core/index.dart';
 import 'resources/generated/l10n.dart';
+import 'resources/resources.dart';
 
 class App extends ConsumerWidget {
   const App({super.key});
@@ -20,6 +21,6 @@ class App extends ConsumerWidget {
       GlobalCupertinoLocalizations.delegate,
     ],
     supportedLocales: SupportLocale.support,
-    theme: ThemeData(brightness: ref.watch(themeProvider)),
+    theme: appTheme(ref.watch(themeProvider)),
   );
 }

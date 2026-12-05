@@ -2,20 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lubaseriverpod/app.dart';
+import 'package:lubaseriverpod/app_router.dart';
 import 'package:lubaseriverpod/core/index.dart';
 import 'package:lubaseriverpod/data/index.dart';
+import 'package:lubaseriverpod/resources/generated/l10n.dart';
+import 'package:lubaseriverpod/resources/resources.dart';
 import 'package:lubaseriverpod/view/features/home/home_page.dart';
 import 'package:lubaseriverpod/view/features/login/login_page.dart';
-import 'package:visibility_detector/visibility_detector.dart';
 
 import 'helpers/fakes.dart';
 
 /// The composition root (router, translations, theme) as `main.dart` runs it.
 void main() {
-  setUpAll(
-    () => VisibilityDetectorController.instance.updateInterval = Duration.zero,
-  );
-
   Future<ProviderContainer> pumpApp(
     WidgetTester tester, {
     required bool loggedIn,
@@ -34,24 +32,37 @@ void main() {
     return ProviderScope.containerOf(tester.element(find.byType(App)));
   }
 
-  testWidgets('starts on Home with a token', (tester) async {
-    await pumpApp(tester, loggedIn: true);
-    expect(find.byType(HomePage), findsOneWidget);
-  });
-
-  testWidgets('starts on Login without a token', (tester) async {
-    await pumpApp(tester, loggedIn: false);
-    expect(find.byType(LoginPage), findsOneWidget);
-  });
-
-  testWidgets('switching the language re-translates the app', (tester) async {
+  // Through routerProvider, which wires the session end to the router.
+  testWidgets('the session ending moves to Login, no way back', (tester) async {
     final container = await pumpApp(tester, loggedIn: true);
-    expect(find.text('Home'), findsOneWidget);
+    expect(find.byType(HomePage), findsOneWidget);
 
-    container.read(localeProvider.notifier).setLocale(SupportLocale.vn);
+    // e.g. the interceptor clearing tokens after a rejected refresh
+    await container.read(repositoryProvider).auth.logout();
     await tester.pumpAndSettle();
 
-    expect(find.text('Trang chủ'), findsOneWidget);
+    expect(find.byType(LoginPage), findsOneWidget);
+    expect(find.byType(HomePage), findsNothing);
+    expect(container.read(routerProvider).canPop(), isFalse);
+  });
+
+  testWidgets('the app opens in the default language; switching re-translates '
+      'it', (tester) async {
+    addTearDown(() => S.load(SupportLocale.defaultLocale));
+    final container = await pumpApp(tester, loggedIn: true);
+    expect(
+      Localizations.localeOf(tester.element(find.byType(HomePage))),
+      SupportLocale.defaultLocale,
+    );
+
+    for (final (locale, title) in [
+      (SupportLocale.en, 'Home'),
+      (SupportLocale.vn, 'Trang chủ'),
+    ]) {
+      container.read(localeProvider.notifier).setLocale(locale);
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsOneWidget, reason: '$locale');
+    }
   });
 
   testWidgets('switching the theme changes the brightness', (tester) async {
@@ -64,5 +75,36 @@ void main() {
       Theme.of(tester.element(find.byType(HomePage))).brightness,
       Brightness.dark,
     );
+  });
+
+  testWidgets('Material widgets use the brand colors, light and dark', (
+    tester,
+  ) async {
+    final container = await pumpApp(tester, loggedIn: true);
+
+    for (final brightness in Brightness.values) {
+      container.read(themeProvider.notifier).setBrightness(brightness);
+      await tester.pumpAndSettle();
+      final colors = tester.element(find.byType(HomePage)).colors;
+      final appBar = tester.widget<Material>(
+        find
+            .descendant(
+              of: find.byType(AppBar),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      final buttonLabel = find.descendant(
+        of: find.widgetWithText(ElevatedButton, S.current.home_open_detail),
+        matching: find.byType(Text),
+      );
+
+      expect(appBar.color, colors.background, reason: '$brightness');
+      expect(
+        DefaultTextStyle.of(tester.element(buttonLabel)).style.color,
+        colors.primary,
+        reason: '$brightness',
+      );
+    }
   });
 }

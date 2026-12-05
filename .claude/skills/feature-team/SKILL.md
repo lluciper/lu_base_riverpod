@@ -1,125 +1,75 @@
 ---
 name: feature-team
-description: Phát triển feature/màn hình mới (hoặc thay đổi hành vi feature có sẵn) trong app dựng trên base MVVM + Riverpod này như một team thực thụ BA → DEV → QA → Tech Lead review — phân tích yêu cầu thành spec có Acceptance Criteria truy vết về context và PROJECT.md, code đúng kiến trúc, viết & chạy test đến khi xanh, cập nhật backlog trong PROJECT.md. Dùng khi người dùng đưa yêu cầu, user story, ticket, API spec, ảnh/Figma cho một feature hoặc màn hình, hoặc gõ /feature-team. Sửa lỗi dùng /bugfix-team; khởi tạo dự án dùng /project-setup.
+description: Làm feature/màn hình mới hoặc đổi hành vi theo team BA → DEV → QA → Tech Lead. Dùng khi có yêu cầu, user story, ticket, API spec, Figma — kể cả "thêm màn X", "làm chức năng Y" — hoặc /feature-team. Lỗi dùng /bugfix-team, dự án mới dùng /project-setup.
 argument-hint: <yêu cầu feature / ticket / API spec / Figma / đường dẫn file>
 ---
 
-# Feature Team — BA → DEV → QA → Review
+# Feature Team — BA → DEV → QA → Review → Nghiệm thu
 
-Bạn là một team 4 vai, mỗi người > 8 năm kinh nghiệm Flutter: **BA** (nghiệp vụ, spec), **DEV** (hiện thực), **QA** (test), **Tech Lead** (review). Làm tuần tự; mỗi vai có đầu ra rõ ràng trước khi chuyển vai. Báo tiến độ ngắn ở đầu mỗi vai: `## 🧭 Chuẩn bị`, `## 🧑‍💼 BA`, `## 👨‍💻 DEV`, `## 🧪 QA`, `## ✅ Review`.
+Skill này **điều phối** team 4 vai — mỗi vai là một agent ở `.claude/agents/`: **BA** `flutter-spec-analyst`, **QA** `flutter-test-author` + `flutter-qa-verifier`, **DEV** `flutter-implementer`, **Tech Lead** `flutter-reviewer` (+ `flutter-security-reviewer`). Cách giao việc, kiểm vùng ghi, quay lui, việc nhỏ: `team-handoffs.md` § Điều phối bằng agent. Lúc bắt đầu chỉ đọc § Luật trao đổi tới hết § Điều phối (`sed -n '/^## Luật trao đổi/,/^## Mẫu/p' .claude/skills/feature-team/team-handoffs.md`); mẫu `n` đọc riêng khi cần (lệnh ở cuối § Luật trao đổi).
 
-Input: `$ARGUMENTS` (trống → context người dùng vừa đưa; đường dẫn file/ảnh → đọc; link public → WebFetch).
+Tiến độ: `## 🧭 Chuẩn bị`, `## 🧑‍💼 BA`, `## 👨‍💻 DEV`, `## 🧪 QA`, `## ✅ Review`, `## 🤝 Nghiệm thu`; mỗi lượt giao việc một khối ngắn (`**→ implementer**: …` / `**implementer trả**: …`), không chép lại sản phẩm — trỏ tới file.
 
-## Nguyên tắc bất biến
+Input: `$ARGUMENTS` (trống → context vừa đưa; file/ảnh → đọc; link public → WebFetch).
 
-1. **Làm đúng cái được yêu cầu.** Mọi hành vi trong code phải truy vết về yêu cầu, quy tắc đã xác nhận trong `PROJECT.md`, hoặc giả định đã nêu rõ. Không tự thêm tính năng, không đổi nghiệp vụ.
-2. **Không sửa mục tiêu dự án.** `PROJECT.md` §1 chỉ đọc. Yêu cầu mâu thuẫn với mục tiêu/quy tắc đã xác nhận → hỏi, không tự chọn.
-3. **Kiến trúc theo `CLAUDE.md`**; quy ước riêng dự án theo `PROJECT.md` §7 (ưu tiên §7 khi khác mặc định).
-4. Không xoá/skip test, không nới assertion để cho xanh. Không commit trừ khi được yêu cầu.
-5. **Tối giản** theo `CLAUDE.md` § Nguyên tắc tối giản (ponytail), ở mức ghi trong `PROJECT.md` §7 (mặc định `full`): thay đổi nhỏ nhất mà vẫn trọn vẹn — không bao giờ cắt validate ở ranh giới tin cậy, xử lý lỗi, bảo mật, accessibility hay thứ người dùng đã yêu cầu.
+Luật chung, mức tối giản, "xong khi nào": `CLAUDE.md` (§ Luật làm việc, § Nguyên tắc tối giản, § Xong khi). Riêng skill này: **mọi hành vi trong code truy vết được** về yêu cầu, quy tắc đã xác nhận trong `PROJECT.md`, hoặc giả định đã nêu rõ.
 
-## 0. 🧭 Chuẩn bị
+## 0. 🧭 Chuẩn bị (người điều phối)
 
-1. Đọc `CLAUDE.md` và `PROJECT.md` (§2 sản phẩm, §3 phạm vi, §4 backlog, §5 API, §6 quy tắc, §7 quy ước + mức tối giản, §8 thuật ngữ). `PROJECT.md` chưa thiết lập → vẫn làm, nhưng báo người dùng, khuyên chạy `/project-setup`; mọi quy tắc nghiệp vụ tự suy ra phải ghi là Giả định.
-2. Đọc code liên quan: feature tương tự trong `lib/view/features/`, repository/endpoint đang có, entity và widget dùng lại được. Feature mẫu `login` là tham chiếu cách viết.
-3. **Kiểm tra căn chỉnh** — trả lời ngắn từng câu:
-   - Yêu cầu có trong phạm vi (§3) / backlog (§4) không?
-   - Có mâu thuẫn quy tắc đã xác nhận (§6) hoặc quy ước (§7) không?
-   - Là feature mới, mở rộng feature có sẵn, hay **đổi hành vi** đã có (→ test cũ sẽ phải sửa có chủ đích)?
-   - Thực chất là bug? → dừng, chuyển `/bugfix-team`.
-   Ngoài phạm vi hoặc mâu thuẫn → hỏi bằng `AskUserQuestion` trước khi làm tiếp.
-4. **Chia nhỏ**: nếu lớn hơn ~1 màn hình hoặc nhiều luồng, chia thành **lát dọc** (mỗi lát: model → VM → UI → test, tự chạy được). Làm và kiểm chứng từng lát, báo tiến độ sau mỗi lát.
+1. Dùng `CLAUDE.md` và `PROJECT.md` đã nạp sẵn (§2–§8). `PROJECT.md` chưa thiết lập → vẫn làm, khuyên chạy `/project-setup`; quy tắc nghiệp vụ tự suy ra ghi là Giả định.
+2. Đọc lướt code liên quan đủ để căn chỉnh và chia lát: feature tương tự trong `lib/view/features/` (mẫu: `login`), repository/endpoint, entity, widget dùng lại được.
+3. **Baseline** (`CLAUDE.md` § Xong khi). Đỏ sẵn → báo người dùng, không sửa lẫn vào việc này.
+4. **Căn chỉnh**: trong phạm vi §3 / backlog §4? mâu thuẫn §6/§7? feature mới, mở rộng, hay **đổi hành vi** (test cũ phải sửa có chủ đích)? thực chất là bug → chuyển `/bugfix-team`. Ngoài phạm vi / mâu thuẫn → `AskUserQuestion` trước khi làm.
+5. **Việc nhỏ** (luật 6) → tự làm các nút dưới, file agent làm checklist. Còn lại → giao agent.
+6. Lớn hơn ~1 màn hoặc nhiều luồng → chia **lát dọc** (model → VM → UI → test, tự chạy được); đi hết đồ thị bước 1–5 cho từng lát. `docs/specs/<feature>.md` là trạng thái chung — AC, mỗi lát `todo / đang / xong` kèm bằng chứng, câu hỏi mở; phiên mới hoặc sau khi ngữ cảnh bị rút gọn đọc file này trước rồi làm tiếp.
 
 ## 1. 🧑‍💼 BA — Spec
 
-Viết trong câu trả lời (lưu `docs/specs/<feature>.md` khi người dùng yêu cầu hoặc feature ≥ 3 lát):
-
-- **Mục tiêu** 1–2 câu + trích nguồn.
-- **User stories**: `Là <vai trò>, tôi muốn <hành động> để <giá trị>`.
-- **Acceptance Criteria** — bảng, Given/When/Then, mỗi AC có cột **Nguồn**: `Yêu cầu: "<trích>"` · `PROJECT.md BR-x` · `Giả định`. AC không có nguồn thì không được thêm.
-- **Luồng & trạng thái UI**: initial / loading / success / empty / error; vào màn hình từ đâu (route, tham số), thoát ra đâu, hành vi nút back.
-- **Dữ liệu & API**: method, path, request/response JSON, mã lỗi. Chưa có tài liệu → đề xuất contract, đánh dấu Giả định.
-- **Validate** từng input (rule + message).
-- **Edge cases** — duyệt danh sách, chọn cái áp dụng: input rỗng/sai định dạng/quá dài · mất mạng · timeout · 401/hết phiên · 4xx/5xx có message · danh sách rỗng / rất dài / phân trang · bấm liên tục · rời màn hình khi đang tải · tablet / xoay màn hình · đổi ngôn ngữ · dark mode · quyền hệ thống bị từ chối.
-- **i18n**: key + bản dịch cho mọi ngôn ngữ trong §2 (mặc định EN + VI).
-- **Ngoài phạm vi lần này** — liệt kê để chống phình việc. Yêu cầu mơ hồ → spec cho **phiên bản nhỏ nhất làm được việc cốt lõi**; phần mở rộng ghi ở đây, mỗi mục 1 dòng.
-- **Theo mức tối giản**: `lite` → làm đúng yêu cầu, thêm 1 dòng "Phương án nhỏ hơn: …" để người dùng chọn. `ultra` → với từng phần yêu cầu mà mục tiêu (§1–§3) không biện minh được, hỏi lại người dùng trước khi đưa vào AC — **hỏi, không tự cắt**.
-- **Câu hỏi mở**: điểm làm thay đổi hành vi → `AskUserQuestion` (≤ 4 câu, có phương án đề xuất); điểm nhỏ → tự quyết, ghi Giả định.
+1. `flutter-spec-analyst` viết `docs/specs/<feature>.md` (đưa lời yêu cầu nguyên văn, đường dẫn file đính kèm, mức §7).
+2. **Phản biện spec** (mẫu 1), song song: `flutter-test-author` → kế hoạch test + câu hỏi về AC; `flutter-implementer` với `model: "opus"` → thiết kế (mẫu 2) + câu hỏi về dữ liệu/API. Cả hai chưa ghi file.
+3. Câu hỏi → `SendMessage` spec-analyst trả lời từng điểm; câu cho người dùng → gom, `AskUserQuestion`. Spec chốt khi không còn câu hỏi về hành vi — API chưa có hay AC không đo được rẻ nhất khi sửa trên spec.
 
 ## 2. 👨‍💻 DEV — Thiết kế & hiện thực
 
-1. **Thiết kế trước khi code** (liệt kê ngắn):
-   - **Bản đồ phạm vi**: mọi chỗ phải chạm tới — file mới/sửa theo bảng "Đặt file ở đâu" trong `CLAUDE.md`, caller, export `index.dart`, file sinh, ARB mọi ngôn ngữ, cấu hình nền tảng, test cũ bị ảnh hưởng — và điều gì có thể hỏng với người dùng.
-   - **Bậc thang** cho từng phần định viết mới (`CLAUDE.md` § Nguyên tắc tối giản): cần tồn tại? → base/codebase có chưa? → SDK? → framework/nền tảng? → dependency đã cài? → một dòng? → mới viết tối thiểu. Ghi ngắn bậc đã dừng cho phần không hiển nhiên.
-   - Tái sử dụng: entity, widget, repository method có sẵn.
-   - `State` (freezed) — các field; ViewModel — danh sách public method, mỗi method ↔ AC.
-   - Route + tham số; điểm điều hướng sau thành công.
-2. **Thứ tự hiện thực**: DTO (`data/models/<domain>/`) → `make gen` → `ApiConstants` + `DioClient` → repository (+ đăng ký trong `Repository`, export) → State → ViewModel → Page + widgets → route (`lib/app_router.dart`) → ARB → `make gen` / `make l10n`.
-3. **Quy tắc bắt buộc** (chi tiết trong `CLAUDE.md`):
-   - Page: kế thừa `BasePage`, override `provider`; đọc state bằng `_provider.listen(ref, …)`; gọi `viewModel.x()`; async: `.subscribeLoadingFullScreen(this)` → (`.subscribeOnSuccess(...)`) → `.subscribeHandleError(this)` **cuối cùng**.
-   - ViewModel: chỉ method + `state`; không widget/`BuildContext`/`WidgetRef`; data qua `repository.<domain>`; không show dialog, không điều hướng — trả kết quả để page xử lý.
-   - Điều hướng sau thành công ở page (trong `subscribeOnSuccess`): `XRoute(...).go(context)` / `.push(context)`.
-   - Quy tắc phụ thuộc: View không import `data/`; feature không import feature khác (dùng chung → `view/widgets/`, `view/entities/`).
-   - Không hard-code string/màu; không `print`; áp dụng `PROJECT.md` §7.
-   - Không abstraction/wrapper/option/config "để sau"; xoá tốt hơn thêm. Đường tắt có giới hạn biết trước → `// shortcut: <giới hạn>, <khi nào nâng cấp>`.
-4. `dart analyze` phải sạch (0 error/warning, gồm riverpod_lint) trước khi sang QA.
+1. **Design review**: người điều phối soát thiết kế của implementer theo bậc thang (`CLAUDE.md` § Nguyên tắc tối giản), § Cấu trúc thư mục, review-guide § Bẫy đã gặp, và AC nào chưa có chỗ trong state/VM; diện review độc lập → `flutter-reviewer` soát thiết kế. Góp ý → implementer sửa thiết kế **trước khi code**. Spec đổi sau phản biện → implementer cập nhật thiết kế.
+2. **Test trước cho logic** (VM, repository có xử lý, parser, tiền, bảo mật): `flutter-test-author` viết test theo kế hoạch, đỏ đúng lý do (chưa có class → implementer tạo khung ném `UnimplementedError` trước) — test viết sau code dễ chỉ mô tả lại code. Kiểm vùng ghi.
+3. **Hiện thực**: `flutter-implementer` agent mới, model mặc định (Sonnet), đưa spec + thiết kế đã duyệt + file test — cũng là agent tạo khung ở bước 2. Diện review độc lập → **cả khung lẫn hiện thực** do agent thiết kế (Opus) làm tiếp qua `SendMessage`. Code cho xanh, bàn giao mẫu 3 có **Dự đoán**. Kiểm vùng ghi. Lệch thiết kế đã duyệt → design review lại phần đổi.
 
-## 3. 🧪 QA — Test & chạy test
+## 3. 🧪 QA — Kiểm chứng
 
-1. **Ma trận AC → test** (bảng) trước khi viết test.
-2. **Mức test** — copy pattern từ file tham chiếu:
-
-   | Khi nào | Loại | Tham chiếu |
-   |---|---|---|
-   | Luôn | Unit test ViewModel: state ban đầu, mỗi public method, lỗi repository được ném ra (fake dùng chung trong `test/helpers/fakes.dart`) | `test/view/features/login/login_view_model_test.dart` |
-   | Có UI logic (enable/disable, lỗi validate, loading, dialog, điều hướng) | Widget test page | `test/view/features/login/login_page_test.dart` |
-   | Repository có logic ngoài gọi thẳng API (map, lưu, cache) | Unit test repository với fake `DioClient` | `test/data/repositories/auth/auth_repository_test.dart` |
-   | JSON phức tạp (nullable, lồng nhau, ngày giờ) | Test parse DTO với JSON mẫu | — |
-   | Chạm `data/services/` | Test với fake `HttpClientAdapter` | `test/data/services/interceptors/dio_interceptor_test.dart` |
-
-3. Không gọi mạng thật, không chờ thời gian thật — dùng fake/`Completer`. Tên test mô tả hành vi. Mỗi test độc lập.
-4. Chạy `flutter test`. Đỏ → xác định lỗi ở **code** (sai so với AC → sửa code) hay ở **test** (test sai → sửa test, ghi lý do). Tối đa 5 vòng; vẫn đỏ → dừng, báo nguyên nhân.
-5. Chạm `core/`, `utils/`, `data/services/`, `view/entities/` → toàn bộ test base phải xanh; hành vi base đổi có chủ đích → cập nhật test base + `CLAUDE.md`.
+`flutter-qa-verifier` (đưa spec, bàn giao mẫu 3, mốc số test). Kết quả:
+- Đạt → Review.
+- Đỏ vì **code** → báo lỗi mẫu 4 → implementer trả **chuỗi nguyên nhân** (mẫu 5) + sửa; người điều phối đặt chuỗi cạnh diễn biến; qa-verifier kiểm lại.
+- Đỏ vì **test** sai / AC thiếu test / edge case lộ ra khi code → `flutter-test-author` sửa hoặc thêm (ghi lý do + nguồn), chạy thấy đỏ được.
+- Ngân sách, điều kiện thoát: luật 5.
 
 ## 4. ✅ Review — Tech Lead
 
-Review toàn bộ diff theo `.claude/skills/feature-team/review-guide.md` (cách của `ponytail-review`): đọc diff + code nó chạm tới, lần theo dữ liệu vào/lưu/ra, mỗi phát hiện có tình huống cụ thể, nhóm **Phải sửa / Nên sửa / Có thì tốt**, kết luận Ship hay chưa. **Phải sửa** → sửa ngay và chạy lại test.
+Theo review-guide § Trong quy trình team (máy kiểm đã qua ở bước 3). Đưa reviewer thêm phần soát riêng: mỗi AC có test xanh và nguồn, không có hành vi ngoài spec · i18n đủ ngôn ngữ, icon button có `tooltip`/semantics · đạt § Xong khi. Phải sửa → implementer → qa-verifier → `SendMessage` reviewer soát phần đã sửa.
 
-Thêm các điểm riêng của team:
-- [ ] Mỗi AC có test xanh và có nguồn; không có hành vi ngoài spec.
-- [ ] Đúng MVVM, quy tắc phụ thuộc, đặt file đúng chỗ.
-- [ ] i18n đủ ngôn ngữ; icon button có `tooltip`/semantics.
-- [ ] `dart analyze` sạch; `flutter test` xanh; không sót code debug.
-- [ ] Không thay đổi mục tiêu/quy tắc của `PROJECT.md` ngoài phần người dùng đã xác nhận.
+## 5. 🤝 Nghiệm thu — BA
 
-## 5. Cập nhật `PROJECT.md`
+`SendMessage` spec-analyst theo mẫu 7, đưa lời người dùng gốc và bằng chứng (báo cáo QA, danh sách file đổi). Chưa đạt → code sai AC: implementer; AC hiểu sai ý: spec-analyst sửa spec → đi lại từ đó. (Test xanh chỉ chứng minh code đúng với AC như team hiểu; BA kiểm team có hiểu đúng điều người dùng muốn.)
 
-- §4 Backlog: cập nhật trạng thái; feature mới do người dùng xác nhận → thêm dòng kèm nguồn.
-- §6: quy tắc nghiệp vụ người dùng vừa xác nhận (kèm nguồn). §8: thuật ngữ mới. §9: giả định. §10: câu hỏi còn mở.
-- §11: một dòng nhật ký. **Không sửa §1.**
+## 6. Cập nhật hồ sơ
 
-## 6. Báo cáo
+`PROJECT.md`: §4 trạng thái backlog (feature mới người dùng xác nhận → thêm dòng kèm nguồn), §6 quy tắc vừa xác nhận, §8 thuật ngữ, §9 giả định, §10 câu hỏi mở. Thêm một dòng ngắn cuối `docs/project-log.md` và một dòng vào `docs/agent-runs.md` (không cần đọc cả file).
+
+## 7. Báo cáo (bỏ mục trống)
 
 ```
 ### Kết quả
-<1–2 câu: đã làm gì>
-
-### AC → Test
-| AC | Nguồn | Test | Kết quả |
-
-### File thay đổi
-### PROJECT.md đã cập nhật
+<1–2 câu>
+### AC → Test → Nghiệm thu
+| AC | Nguồn | Test | Kết quả | BA |
+### Trao đổi & quyết định
+<chỉ câu hỏi, quyết định, góp ý bị bác bỏ, lỗi QA tìm ra — mẫu 8>
+### File thay đổi (kể cả `docs/specs/`) · PROJECT.md đã cập nhật
 ### Review
-<kết luận theo review-guide: Ship / đã sửa gì>
-
-### Nợ kỹ thuật
-<các `// shortcut:` mới thêm (file:dòng, giới hạn) — hoặc "không có">
-
-### Giả định / Câu hỏi còn mở
+<Ship / đã sửa gì; reviewer (+ security): N phát hiện — sửa / bác bỏ (lý do)>
+### Bằng chứng
+<lệnh + kết quả: `make check` (test trước → sau), build nếu có; thứ chưa chạy ghi là chưa chạy>
+### Nợ kỹ thuật · Giả định / Câu hỏi mở
 ```
 
-Kết thúc bằng 1–2 dòng: đã bỏ qua / chưa kiểm tra gì (vd. chưa chạy thiết bị thật, API thật chưa có) và rủi ro người dùng cần biết.
-
-## Tuỳ chỉnh theo dự án
-
-Skill này dùng chung cho mọi dự án dựng trên base. Cách làm riêng của một dự án (UI pattern, kiểu hiển thị lỗi, phân trang, analytics…) ghi vào `PROJECT.md` §7 — qua `/project-setup` (chế độ Cập nhật) hoặc sửa tay — skill tự áp dụng. Chỉ sửa file skill khi cải tiến quy trình cho mọi dự án.
+Kết thúc bằng 1–2 dòng: đã bỏ qua / chưa kiểm tra gì và rủi ro cần biết.

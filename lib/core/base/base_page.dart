@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show nonVirtual;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -15,17 +16,20 @@ abstract class BasePage extends ConsumerStatefulWidget {
 }
 
 abstract class BasePageState<P extends BasePage, VM extends BaseViewModel>
-    extends ConsumerState<P>
-    with BasePageMixin {
-  final _loadingProvider =
-      NotifierProvider.autoDispose<LoadingWrapperViewModel, bool>(
-        LoadingWrapperViewModel.new,
-      );
+    extends ConsumerState<P> {
+  // Plain notifier, not a provider: Riverpod forbids changing providers while
+  // the tree builds, and pages start loading from onInitState.
+  final _loading = ValueNotifier<bool>(false);
 
-  bool isShowingError = false;
+  bool _isShowingError = false;
 
-  /// Futures subscribed with [FutureEx.subscribeLoadingFullScreen].
-  final Set<Future> _loadingFutures = {};
+  /// Futures run with `loading: true` ([run]).
+  final Set<Future<Object?>> _loadingFutures = {};
+
+  // Whether the page is on screen (see didChangeDependencies), and what the
+  // hooks were last told.
+  bool _onScreen = false;
+  bool _reportedOnScreen = false;
 
   /// The page's ViewModel provider, declared private top-level in the page file.
   /// Provider ViewModel của trang, khai báo private top-level trong file page.
@@ -35,176 +39,122 @@ abstract class BasePageState<P extends BasePage, VM extends BaseViewModel>
   /// Đây là ViewModel duy nhất của trang. Dùng nó thay vì tạo ViewModel mới.
   VM get viewModel => provider.viewModel(ref);
 
+  // Keeps the autoDispose ViewModel alive for the page's lifetime, even when
+  // nothing in the page watches it.
+  late ViewModelProvider<VM, Object?> _keptProvider;
+  late ProviderSubscription<Object?> _keepAlive;
+
+  /// Final: override [onInitState] instead. Không ghi đè — dùng [onInitState].
   @override
-  @Deprecated('Override `onInitState()` instead of `initState()`')
-  // Ghi đè `onInitState()` thay vì `initState()`.
+  @nonVirtual
   void initState() {
     super.initState();
-    //Inject instance presenter for this page
-    // Tiêm instance presenter cho trang này
-    RefreshService.addPageInitialized(pageName);
-    // Keeps the autoDispose ViewModel alive for the page's lifetime, even when
-    // nothing in the page watches it.
-    ref.listenManual(provider, (_, _) {});
+    _keptProvider = provider;
+    _keepAlive = ref.listenManual(_keptProvider, (_, _) {});
     onInitState();
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => onStateCreated(context),
     );
   }
 
+  /// Off once an opaque route fully covers the page (the Overlay puts it
+  /// offstage when the transition ends) or its tab is hidden (tabs that set
+  /// TickerMode only): not under a dialog. Built offstage (below a deep-linked page), it has not appeared.
   @override
   @mustCallSuper
-  @Deprecated(
-    // Ghi đè `buildPage()` thay vì `build()`. Nếu cần ghi đè `build`, có thể bỏ qua dòng này.
-    'Override `buildPage()` instead of `build()`. '
-    'If it is required to override build, can ignore this line',
-  )
-  Widget build(BuildContext context) => buildPage(context);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final onScreen = TickerMode.valuesOf(context).enabled;
+    if (onScreen == _onScreen) return;
+    _onScreen = onScreen;
+    // After the frame: the tree is building now, and a hook may change state.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _onScreen == _reportedOnScreen) return;
+      _reportedOnScreen = _onScreen;
+      _onScreen ? onAppearedPage() : onDisappearedPage();
+    });
+  }
 
+  /// go_router reuses the State when only the query changes (a new deep link
+  /// to the same page): a family provider then means a new ViewModel, which
+  /// is kept alive instead of the old one.
   @override
-  @Deprecated('Override `onDispose()` instead of `dispose()`')
-  // Ghi đè `onDispose()` thay vì `dispose()`.
+  @mustCallSuper
+  void didUpdateWidget(covariant P oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final current = provider;
+    if (current == _keptProvider) return;
+    _keepAlive.close();
+    _keptProvider = current;
+    _keepAlive = ref.listenManual(current, (_, _) {});
+  }
+
+  /// Final: override [buildBody] / [buildAppBar] instead. Không ghi đè — dùng
+  /// [buildBody] / [buildAppBar].
+  @override
+  @nonVirtual
+  Widget build(BuildContext context) {
+    // Pages read S.current, which never rebuilds them: depending on the
+    // locale here re-renders every page when the language changes.
+    Localizations.maybeLocaleOf(context);
+    return LoadingWrapper(loading: _loading, child: _scaffold());
+  }
+
+  /// Final: override [onDispose] instead. Không ghi đè — dùng [onDispose].
+  @override
+  @nonVirtual
   void dispose() {
-    RefreshService.removePageInitialized(pageName);
     onDispose();
+    _loading.dispose();
     super.dispose();
   }
+
+  /// This function is called when the start page state is initialized.
+  /// Can't get context here. The tree is building: do not change provider
+  /// state here (Riverpod throws) — load the page's data in [onStateCreated].
+  /// Hàm này được gọi khi trạng thái trang bắt đầu được khởi tạo. Không thể lấy context tại đây.
+  /// Cây widget đang build: không đổi state provider ở đây (Riverpod ném lỗi) —
+  /// tải dữ liệu của trang trong [onStateCreated].
+  void onInitState() {}
+
+  /// This function is called when the page state has been created (after the
+  /// first frame). The context can be obtained here; load the page's data here.
+  /// Hàm này được gọi khi trạng thái trang đã được tạo (sau frame đầu). Context
+  /// có thể lấy ở đây; tải dữ liệu của trang ở đây.
+  void onStateCreated(BuildContext context) {}
+
+  /// Called after the first frame when the page opens on screen, and when it
+  /// shows again: a page covering it starts to leave (pop), or its tab is
+  /// shown. A dialog over the page does not hide it. Tabs count only where they
+  /// set TickerMode (`StatefulShellRoute.indexedStack`, `CupertinoTabScaffold`),
+  /// not in a `TabBarView`/`PageView`.
+  /// Gọi sau frame đầu khi page mở trên màn hình, và khi page hiện lại: màn che
+  /// nó bắt đầu đóng (pop) hoặc tab của nó được chọn. Dialog đè lên không tính.
+  /// Tab chỉ tính khi có đặt TickerMode (`StatefulShellRoute.indexedStack`,
+  /// `CupertinoTabScaffold`), không tính trong `TabBarView`/`PageView`.
+  /// App to the background and back: use `AppLifecycleListener`.
+  void onAppearedPage() {}
+
+  /// Called when the page leaves the screen: an opaque page pushed over it has
+  /// finished its transition, or its tab is hidden (as in [onAppearedPage]:
+  /// not in a `TabBarView`/`PageView`; not under a dialog). Not
+  /// called once the page is disposed. Clean up the ViewModel's resources with
+  /// `ref.onDispose` inside the ViewModel; [onDispose] must not use
+  /// `viewModel`/`ref` (Riverpod throws).
+  /// Gọi khi page rời màn hình: màn đục đè lên đã chuyển xong, hoặc tab của nó bị
+  /// ẩn (như [onAppearedPage]: không tính `TabBarView`/`PageView`; dialog không
+  /// tính). Không gọi sau dispose. Tài nguyên của ViewModel dọn
+  /// bằng `ref.onDispose` trong ViewModel; [onDispose] không được dùng
+  /// `viewModel`/`ref` (Riverpod ném lỗi).
+  void onDisappearedPage() {}
+
+  /// This function is called when the page is actually disposed
+  /// Hàm này được gọi khi trang thực sự bị dispose.
+  void onDispose() {}
 
   PreferredSizeWidget? buildAppBar(BuildContext context) => null;
 
   Widget buildBody(BuildContext context);
-
-  Widget buildPage(BuildContext context) => PopScope(
-    onPopInvokedWithResult: onPopWithResult(),
-    child: LoadingWrapper(
-      provider: _loadingProvider,
-      child: hasUseSafeArea
-          ? SafeArea(child: _bodyInsideSafeArea())
-          : _bodyInsideSafeArea(),
-    ),
-  );
-
-  Widget _bodyInsideSafeArea() => VisibilityWrapper(
-    onAppeared: () {
-      onAppearedPage();
-      if (RefreshService.hadRefresh(pageName)) {
-        RefreshService.removePage(pageName);
-        onRefreshPage();
-      }
-    },
-    onDisappeared: onDisappearedPage,
-    child: GestureDetector(
-      onTap: tapOutsideHideKeyBoard
-          ? () {
-              FocusManager.instance.primaryFocus?.unfocus();
-            }
-          : null,
-      child: Scaffold(
-        backgroundColor: backgroundColor ?? context.colors.background,
-        resizeToAvoidBottomInset: resizeToAvoidBottomInset,
-        appBar: buildAppBar(context),
-        body: buildBody(context),
-      ),
-    ),
-  );
-
-  // Futures may complete after the page is disposed; ref is unusable then.
-  void showLoadingDialog() {
-    if (!mounted) return;
-    _loadingProvider.viewModel(ref).showLoading();
-  }
-
-  /// Hides the loading overlay unless a subscribed future is still running.
-  void dismissLoadingDialog() {
-    if (!mounted || _loadingFutures.isNotEmpty) return;
-    _loadingProvider.viewModel(ref).dismissLoading();
-  }
-
-  void forceDismissLoading() {
-    if (!mounted) return;
-    _loadingProvider.viewModel(ref).dismissLoading();
-  }
-
-  /// If override this function, you should not call super,
-  /// dialog error will show the first error of the page
-  /// Nếu ghi đè hàm này, bạn không nên gọi super, hộp thoại lỗi sẽ hiển thị lỗi đầu tiên của trang.
-  Future<void> handleError(Object? error) async {
-    await DialogPlatform(content: ErrorHelper.getError(error)).show(context);
-  }
-
-  /// If override this function, you should not call super,
-  /// dialog error show duplicate if have many error
-  /// Nếu ghi đè hàm này, bạn không nên gọi super, hộp thoại lỗi sẽ hiển thị trùng lặp nếu có nhiều lỗi.
-  void handlerFutureError(Object? error) {
-    if (mounted && !isShowingError) {
-      isShowingError = true;
-      handleError(error).whenComplete(() => isShowingError = false);
-    }
-  }
-}
-
-mixin BasePageMixin {
-  /// This function is called when the start page state is initialized.
-  /// Can't get context here
-  /// Hàm này được gọi khi trạng thái trang bắt đầu được khởi tạo. Không thể lấy context tại đây.
-  @mustCallSuper
-  void onInitState() {
-    LoggerHelper.info('[Page][$pageName] is initializing state');
-  }
-
-  /// This function is called when the page state has been created.
-  /// The context can be obtained here
-  /// Hàm này được gọi khi trạng thái trang đã được tạo. Context có thể lấy ở đây.
-  @mustCallSuper
-  void onStateCreated(BuildContext context) {
-    LoggerHelper.info('[Page][$pageName] is created state');
-  }
-
-  /// This function is called when this page is re-rendered on the screen
-  /// (Instance reappears after being completely covered by another page
-  /// or newly created).
-  ///
-  /// In case of page transition effect,
-  /// the modal is called when the actual page transition is finished
-  /// Hàm này được gọi khi trang được hiển thị lại trên màn hình
-  /// (xuất hiện lại sau khi bị trang khác che phủ hoặc mới được tạo).
-  /// Trong trường hợp hiệu ứng chuyển trang, hàm này được gọi khi quá trình
-  /// chuyển trang thực sự hoàn thành.
-  @mustCallSuper
-  void onAppearedPage() {
-    LoggerHelper.info('[Page][$pageName] is appeared');
-  }
-
-  /// This function is called when this page disappears from the screen
-  /// (In case it is completely covered by another page or page is disposed).
-  ///
-  /// In case of page transition effect,
-  /// the modal is called when the actual page transition is finished
-  /// Hàm này được gọi khi trang biến mất khỏi màn hình (bị trang khác che phủ
-  ///  hoàn toàn hoặc bị dispose).
-  /// Trong trường hợp hiệu ứng chuyển trang, hàm này được gọi khi quá trình
-  /// chuyển trang thực sự hoàn thành.
-  @mustCallSuper
-  void onDisappearedPage() {
-    LoggerHelper.info('[Page][$pageName] is disappeared');
-  }
-
-  /// This function is called when the page is actually disposed
-  /// Hàm này được gọi khi trang thực sự bị dispose.
-  @mustCallSuper
-  void onDispose() {
-    LoggerHelper.info('[Page][$pageName] is disposing ');
-  }
-
-  @mustCallSuper
-  void onRefreshPage() {
-    LoggerHelper.info('[Page][$pageName] reloading');
-  }
-
-  /// When this function is overridden.
-  /// It will be called when a pop command is called on the navigator.
-  /// Khi hàm này được ghi đè, nó sẽ được gọi khi lệnh pop được gọi trên navigator.
-  PopInvokedWithResultCallback? onPopWithResult() => null;
 
   bool get resizeToAvoidBottomInset => true;
 
@@ -219,56 +169,91 @@ mixin BasePageMixin {
   Color? get backgroundColor => null;
 
   /// If this property is `true`
-  /// then it will wrap this page by the `SafeArea` Widget
+  /// then it will wrap the page body (not the AppBar) in a `SafeArea`
   /// Nếu thuộc tính này là `true`
-  /// thì nó sẽ bao bọc trang này bởi `SafeArea` Widget
+  /// thì body của trang (không gồm AppBar) được bọc trong `SafeArea`
   bool get hasUseSafeArea => false;
 
-  String get pageName => (this as State).widget.runtimeType.toString();
-}
+  Widget _scaffold() => GestureDetector(
+    // Otherwise a screen reader reads the whole page as one tappable node.
+    excludeFromSemantics: true,
+    onTap: tapOutsideHideKeyBoard
+        ? () {
+            FocusManager.instance.primaryFocus?.unfocus();
+          }
+        : null,
+    child: Scaffold(
+      backgroundColor: backgroundColor ?? context.colors.background,
+      resizeToAvoidBottomInset: resizeToAvoidBottomInset,
+      appBar: buildAppBar(context),
+      // Inside the Scaffold: the AppBar already pads itself for the status
+      // bar, and padding the whole Scaffold would leave that band unpainted.
+      body: hasUseSafeArea
+          ? SafeArea(child: buildBody(context))
+          : buildBody(context),
+    ),
+  );
 
-extension FutureEx<T> on Future<T> {
-  /// Call this function to show a loading full screen on page
-  Future<T> subscribeLoadingFullScreen(BasePageState pageState) {
-    pageState._loadingFutures.add(this);
-    pageState.showLoadingDialog();
-    return whenComplete(() {
-      pageState._loadingFutures.remove(this);
-      pageState.dismissLoadingDialog();
-    });
+  /// Runs [future] for the page: with [loading], a full-screen overlay until
+  /// every future run with it is done. [onSuccess] runs only while the page is
+  /// mounted, so it may use `context`. An error shows one dialog
+  /// ([handleError]), even when several fail, or goes to [onError] instead;
+  /// a cancelled request (`DioExceptionType.cancel`) is ignored; anything but
+  /// an API error is a bug, sent to `reportError`. Completes with `null` on
+  /// error.
+  /// Chạy [future] cho page: [loading] → overlay tới khi mọi future có loading
+  /// xong; [onSuccess] chỉ chạy khi page còn mounted; lỗi → một dialog (hoặc
+  /// [onError]); request huỷ → bỏ qua; lỗi không phải API → `reportError`;
+  /// trả `null` khi lỗi.
+  Future<T?> run<T>(
+    Future<T> future, {
+    bool loading = false,
+    void Function(T value)? onSuccess,
+    void Function(Object error)? onError,
+  }) async {
+    if (loading) {
+      _loadingFutures.add(future);
+      if (mounted) _loading.value = true;
+    }
+    try {
+      final value = await future;
+      _stopLoading(future);
+      // Inside the try: a throwing onSuccess is a bug, reported and shown like
+      // any other, not lost by a fire-and-forget caller.
+      if (mounted) onSuccess?.call(value);
+      return value;
+    } catch (error, stackTrace) {
+      // API errors are expected; anything else is a bug worth reporting. So
+      // is Dio's `unknown`: DioInterceptor already maps connection drops,
+      // what is left is an interceptor or transformer that threw.
+      if (error is! DioException || error.type == DioExceptionType.unknown) {
+        reportError(error, stackTrace);
+      }
+      _stopLoading(future);
+      // Cancelled on purpose (CancelToken), e.g. replaced by a newer search.
+      if (!mounted ||
+          error is DioException && error.type == DioExceptionType.cancel) {
+        return null;
+      }
+      if (onError != null) {
+        onError(error);
+      } else if (!_isShowingError) {
+        _isShowingError = true;
+        handleError(error).whenComplete(() => _isShowingError = false);
+      }
+      return null;
+    }
   }
 
-  /// Call this method to subscribe to receive data when the data returns
-  /// successfully. Note future must be a future that returns data.
-  /// [success] is a UI action (navigate, show message): skipped once the page
-  /// is disposed, so it may use the page's `context`.
-  Future<T> subscribeOnSuccess(
-    BasePageState pageState, {
-    Function(T data)? success,
-  }) => then((value) {
-    if (pageState.mounted) success?.call(value);
-    return this;
-  });
-
-  /// Call this method to subscribe to receive error on catch error.
-  /// Completes with `null` on error, so it must be the last call in the chain.
-  Future<T?> subscribeHandleError(
-    BasePageState pageState, {
-    Function(Object? error)? onError,
-  }) => then<T?>((value) => value).catchError((
-    Object error,
-    StackTrace stackTrace,
-  ) {
-    // API errors are expected; anything else is a bug worth reporting.
-    if (error is! DioException) reportError(error, stackTrace);
-    if (!pageState.mounted) return null;
-    // Other subscribed futures may still run: the overlay stays until they end.
-    pageState.dismissLoadingDialog();
-    if (onError == null) {
-      pageState.handlerFutureError(error);
-    } else {
-      onError.call(error);
+  /// Hides the overlay unless another future run with loading still runs.
+  void _stopLoading(Future<Object?> future) {
+    if (_loadingFutures.remove(future) && _loadingFutures.isEmpty && mounted) {
+      _loading.value = false;
     }
-    return null;
-  });
+  }
+
+  /// The error dialog of [run]. Override to show errors another way.
+  /// Dialog lỗi của [run]; ghi đè để hiện lỗi theo cách khác.
+  Future<void> handleError(Object error) =>
+      showAppDialog(context, message: ErrorHelper.getError(error));
 }

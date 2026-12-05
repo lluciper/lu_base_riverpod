@@ -1,6 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import '../../resources/generated/l10n.dart';
-import '../../utils/extensions/extensions.dart';
 
 part 'password_entity.freezed.dart';
 
@@ -19,7 +18,7 @@ sealed class PasswordEntity with _$PasswordEntity {
   String? errorText() {
     if (value == null || _isPassword()) {
       return null;
-    } else if (value.isNullOrEmpty) {
+    } else if (value!.isEmpty) {
       return S.current.password_required;
     } else {
       return S.current.password_invalid;

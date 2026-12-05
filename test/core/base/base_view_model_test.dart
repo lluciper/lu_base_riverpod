@@ -39,21 +39,6 @@ void main() {
     );
   });
 
-  test('LoadingWrapperViewModel toggles loading state', () {
-    final provider =
-        NotifierProvider.autoDispose<LoadingWrapperViewModel, bool>(
-          LoadingWrapperViewModel.new,
-        );
-    final container = ProviderContainer.test();
-    container.listen(provider, (_, _) {});
-
-    expect(container.read(provider), isFalse);
-    container.read(provider.notifier).showLoading();
-    expect(container.read(provider), isTrue);
-    container.read(provider.notifier).dismissLoading();
-    expect(container.read(provider), isFalse);
-  });
-
   testWidgets('viewModel(ref) returns the notifier, listen(ref) rebuilds only '
       'when the selected value changes', (tester) async {
     var builds = 0;

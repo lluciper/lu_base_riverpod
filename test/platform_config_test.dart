@@ -33,7 +33,43 @@ void main() {
     );
   });
 
-  test('every launch configuration has a valid ENV and an existing flavor', () {
+  test('iOS declares the languages of the ARB files', () {
+    // Without CFBundleLocalizations iOS and the App Store see English only.
+    final arb = Directory('lib/resources/l10n')
+        .listSync()
+        .map((f) => RegExp(r'intl_(\w+)\.arb$').firstMatch(f.path)?[1])
+        .nonNulls
+        .map((code) => code.replaceAll('_', '-')); // pt_BR → pt-BR
+    final declared = RegExp(
+      r'<key>CFBundleLocalizations</key>\s*<array>(.*?)</array>',
+      dotAll: true,
+    ).firstMatch(infoPlist)?[1];
+
+    expect(
+      RegExp(
+        '<string>(.+?)</string>',
+      ).allMatches(declared ?? '').map((m) => m[1]),
+      unorderedEquals(arb),
+    );
+  });
+
+  test('every ARB file translates every key of intl_en.arb', () {
+    // A missing key falls back to English without any error.
+    Set<String> keysOf(File arb) =>
+        (jsonDecode(arb.readAsStringSync()) as Map<String, dynamic>).keys
+            .where((k) => !k.startsWith('@'))
+            .toSet();
+    final english = keysOf(File('lib/resources/l10n/intl_en.arb'));
+
+    // Only .arb: Finder adds .DS_Store next to them.
+    for (final arb in Directory(
+      'lib/resources/l10n',
+    ).listSync().whereType<File>().where((f) => f.path.endsWith('.arb'))) {
+      expect(keysOf(arb), english, reason: arb.path);
+    }
+  });
+
+  test('every launch configuration has a valid ENV and its own flavor', () {
     final launch =
         jsonDecode(File('.vscode/launch.json').readAsStringSync())
             as Map<String, dynamic>;
@@ -50,14 +86,18 @@ void main() {
       final env =
           (jsonDecode(File(defines).readAsStringSync()) as Map)['ENV']
               as String;
-      expect(() => AppFlavorValue.fromEnv(env), returnsNormally, reason: name);
-
-      for (final flavor in args.where((a) => a.startsWith('--flavor='))) {
-        expect(
-          gradle,
-          contains('create("${flavor.split('=').last}")'),
-          reason: name,
-        );
+      final flavor = args
+          .where((a) => a.startsWith('--flavor='))
+          .map((a) => a.split('=').last)
+          .firstOrNull;
+      // The same check the app runs at startup: --flavor goes with its file.
+      expect(
+        () => AppFlavor.fromEnv(env, flavor: flavor),
+        returnsNormally,
+        reason: name,
+      );
+      if (flavor != null) {
+        expect(gradle, contains('create("$flavor")'), reason: name);
       }
     }
   });

@@ -16,78 +16,61 @@ class LoginPanel extends StatelessWidget {
   final ViewModelProvider<LoginViewModel, LoginState> provider;
   final Function() onPressLogin;
 
+  // AutofillGroup: the system offers saved credentials and, once Login is
+  // left after a login, offers to save them.
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      Consumer(
-        builder: (context, ref, child) => CustomTextFormField(
-          hintText: S.current.enter_email,
-          labelText: S.current.email,
-          keyboardType: TextInputType.emailAddress,
-          errorText: provider.listen(ref, (value) => value.email.errorText()),
-          onChanged: provider.viewModel(ref).onEmailChanged,
-        ),
-      ),
-      const SizedBox(height: 8),
-      Consumer(
-        builder: (context, ref, child) => CustomTextFormField(
-          hintText: S.current.enter_password,
-          labelText: S.current.password,
-          keyboardType: TextInputType.text,
-          isPasswordField: true,
-          errorText: provider.listen(
-            ref,
-            (value) => value.password.errorText(),
-          ),
-          onChanged: provider.viewModel(ref).onPasswordChanged,
-        ),
-      ),
-      const SizedBox(height: 16),
-      SizedBox(
-        width: double.infinity,
-        child: Consumer(
-          builder: (context, ref, child) => ElevatedButton(
-            onPressed: provider.listen(ref, (value) => value.isValidButton)
-                ? onPressLogin
-                : null,
-            child: Text(S.current.login_button),
+  Widget build(BuildContext context) => AutofillGroup(
+    child: Column(
+      children: [
+        Consumer(
+          builder: (context, ref, child) => TextFormField(
+            decoration: InputDecoration(
+              labelText: S.current.email,
+              hintText: S.current.enter_email,
+              errorText: provider.listen(
+                ref,
+                (value) => value.email.errorText(),
+              ),
+            ),
+            keyboardType: TextInputType.emailAddress,
+            autofillHints: const [AutofillHints.email],
+            textInputAction: TextInputAction.next, // on to the password
+            onChanged: provider.viewModel(ref).onEmailChanged,
           ),
         ),
-      ),
-    ],
-  );
-}
-
-class CustomTextFormField extends StatelessWidget {
-  const CustomTextFormField({
-    required this.keyboardType,
-    required this.onChanged,
-    super.key,
-    this.labelText,
-    this.hintText,
-    this.errorText,
-    this.isPasswordField = false,
-    this.textInputAction = TextInputAction.done,
-  });
-
-  final String? labelText;
-  final String? hintText;
-  final String? errorText;
-  final TextInputType keyboardType;
-  final bool isPasswordField;
-  final TextInputAction textInputAction;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) => TextFormField(
-    keyboardType: keyboardType,
-    decoration: InputDecoration(
-      labelText: labelText,
-      hintText: hintText,
-      errorText: errorText,
+        const SizedBox(height: 8),
+        Consumer(
+          builder: (context, ref, child) => TextFormField(
+            decoration: InputDecoration(
+              labelText: S.current.password,
+              hintText: S.current.enter_password,
+              errorText: provider.listen(
+                ref,
+                (value) => value.password.errorText(),
+              ),
+            ),
+            obscureText: true,
+            autofillHints: const [AutofillHints.password],
+            onChanged: provider.viewModel(ref).onPasswordChanged,
+            // The keyboard's done key: the same as the button.
+            onFieldSubmitted: (_) {
+              if (ref.read(provider).canSubmit) onPressLogin();
+            },
+          ),
+        ),
+        const SizedBox(height: 16),
+        SizedBox(
+          width: double.infinity,
+          child: Consumer(
+            builder: (context, ref, child) => ElevatedButton(
+              onPressed: provider.listen(ref, (value) => value.canSubmit)
+                  ? onPressLogin
+                  : null,
+              child: Text(S.current.login_button),
+            ),
+          ),
+        ),
+      ],
     ),
-    textInputAction: textInputAction,
-    obscureText: isPasswordField,
-    onChanged: onChanged,
   );
 }

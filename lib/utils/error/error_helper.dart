@@ -21,12 +21,14 @@ class ErrorHelper {
     };
   }
 
-  /// The backend's own message for 4xx, from `msg` (or `error`) when it is a
-  /// String. Rename the keys to match the backend.
+  /// The backend's own message for 4xx: the first non-empty String among
+  /// these keys. Rename the keys to match the backend.
   static String? _serverMessage(Response? response) {
     final data = response?.data;
     if (data is! Map) return null;
-    final message = data['msg'] ?? data['error'];
-    return message is String && message.isNotEmpty ? message : null;
+    return [
+      data['msg'],
+      data['error'],
+    ].whereType<String>().where((m) => m.isNotEmpty).firstOrNull;
   }
 }

@@ -6,16 +6,10 @@ export 'base/base_view_model.dart';
 export 'config/app_flavor.dart';
 export 'di/dependence.dart';
 
-// Lifecycle
-export 'lifecycle/refresh_service.dart';
-export 'lifecycle/visibility_wrapper.dart';
-
 // Settings
 export 'settings/locale_support.dart';
 export 'settings/theme_support.dart';
 
 // Widgets
-export 'widgets/dialog/base_dialog.dart';
-export 'widgets/dialog/dialog_platform.dart';
+export 'widgets/dialog/app_dialog.dart';
 export 'widgets/loading/loading_wrapper.dart';
-export 'widgets/loading/progress_indicator_platform.dart';

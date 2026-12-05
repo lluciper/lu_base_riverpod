@@ -1,13 +1,20 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:intl/intl.dart';
 
-import '../../../utils/network/network_helper.dart';
+import '../../../utils/error/error_reporter.dart';
 import '../../index.dart';
 
-/// Adds the access token, normalizes network errors and refreshes the token on 401.
+/// Adds the access token, refreshes it on 401 (through [AuthSession.refresh])
+/// and resends once, and maps a connection cut mid-request to
+/// `connectionError`. Offline needs no check of its own: Dio already reports a
+/// failed connection as `connectionError`.
+///
+/// Each request carries the [AuthSession.id] it was sent in: once that session
+/// ended (logout, another login), its 401 or forceLogout only fails it — no
+/// refresh, no resend with the next session's token, no logout.
 ///
 /// Not a [QueuedInterceptorsWrapper]: its onError queue deadlocks when a
 /// retried request fails, and it serializes every request.
@@ -15,46 +22,66 @@ import '../../index.dart';
 /// Needs dio >= 5.11: older versions did not observe errors thrown by async
 /// callbacks, so a throwing interceptor left the request hanging forever.
 class DioInterceptor extends Interceptor {
-  DioInterceptor(
-    this._dio,
-    this._secureStorage, {
-    Future<bool> Function({required String baseUrl}) checkConnectivity =
-        NetworkHelper.checkConnectivity,
-  }) : _checkConnectivity = checkConnectivity;
+  DioInterceptor(this._dio, this._session);
 
   final Dio _dio;
-  final SecureStorage _secureStorage;
-  final Future<bool> Function({required String baseUrl}) _checkConnectivity;
+  final AuthSession _session;
   late final _api = DioClient(_dio);
 
-  /// The refresh in flight. Concurrent 401s wait on it instead of each
-  /// refreshing, which would issue conflicting tokens.
-  Completer<String>? _refreshCompleter;
-
   static const _retriedKey = 'auth_retried';
+  static const _sessionIdKey = 'auth_session';
 
-  /// Whether request requires authentication or not.
-  bool isAuthenticatedPath(RequestOptions options) =>
-      !ApiConstants.nonAuthenticatedPaths.contains(options.path);
+  /// Whether the request gets the token: our API only, except login/refresh.
+  /// Same origin (scheme, host, port) as this Dio's baseUrl: another host
+  /// (e.g. a pre-signed upload link), plain `http` or another port on the
+  /// same host must never see it. This Dio's baseUrl, not the request's: a
+  /// Retrofit client with its own `@RestApi(baseUrl:)` sets that on each of
+  /// its requests. Compared field by field: `Uri.origin` throws without one.
+  /// Other requests keep their own `Authorization`, and their 401 or
+  /// forceLogout belongs to that host: no refresh, no logout.
+  bool isAuthenticatedPath(RequestOptions options) {
+    final api = Uri.parse(_dio.options.baseUrl);
+    final uri = options.uri;
+    return uri.scheme == api.scheme &&
+        uri.host == api.host &&
+        uri.port == api.port &&
+        !ApiConstants.nonAuthenticatedPaths.contains(options.path);
+  }
 
   @override
   Future<void> onRequest(
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
+    // Kept on a retry: the retry belongs to the same session.
+    options.extra.putIfAbsent(_sessionIdKey, () => _session.id);
     if (isAuthenticatedPath(options)) {
-      final accessToken = await _secureStorage.getAccessToken();
-      if (accessToken != null && accessToken.isNotEmpty) {
+      final accessToken = await _session.accessToken;
+      // Checked after the read, with no await before the header is set.
+      if (_session.isCurrent(options.extra[_sessionIdKey] as int?) &&
+          accessToken != null &&
+          accessToken.isNotEmpty) {
         options.headers['Authorization'] = 'Bearer $accessToken';
       }
+    }
+    // A refresh rejected with a body Dio cannot parse must keep its status
+    // (a parse error drops it, and the dead session would be kept). The
+    // body of a failed refresh is never read.
+    if (options.path == ApiConstants.refreshToken) {
+      options.receiveDataWhenStatusError = false;
     }
 
     // No Content-Type here: Dio infers it from the body (JSON for maps,
     // multipart for FormData) and keeps one set explicitly on the request.
-    options.headers.addAll(const {
-      'Accept': 'application/json',
-      'Accept-Language': 'vi',
-    });
+    // Headers set on the request win. The language follows the app (S.load
+    // sets Intl's locale), so server messages match the UI.
+    options.headers
+      ..putIfAbsent('Accept', () => 'application/json')
+      // Intl uses `pt_BR`; the header wants a language tag (`pt-BR`).
+      ..putIfAbsent(
+        'Accept-Language',
+        () => Intl.getCurrentLocale().replaceAll('_', '-'),
+      );
     handler.next(options);
   }
 
@@ -65,9 +92,10 @@ class DioInterceptor extends Interceptor {
   ) async {
     try {
       await _onError(err, handler);
-    } catch (_) {
-      // Keep the original API error (and its server message); Dio would
-      // otherwise report this internal failure instead.
+    } catch (e, s) {
+      // A bug here: reported, while the user still gets the original API
+      // error (and its server message) Dio would otherwise replace.
+      reportError(e, s);
       if (!handler.isCompleted) handler.next(err);
     }
   }
@@ -77,30 +105,38 @@ class DioInterceptor extends Interceptor {
     ErrorInterceptorHandler handler,
   ) async {
     final requestOptions = err.requestOptions;
+    final currentSession =
+        isAuthenticatedPath(requestOptions) &&
+        _session.isCurrent(requestOptions.extra[_sessionIdKey] as int?);
 
-    if (err.response?.statusCode == HttpStatus.unauthorized &&
-        isAuthenticatedPath(requestOptions)) {
+    // Any status: the server ends the session for good (e.g. user deleted).
+    // The router moves to Login (see `refreshListenable` in app_router.dart).
+    if (currentSession && _isForceLogout(err.response)) {
+      await _session.end();
+      handler.next(err);
+      return;
+    }
+    // Not the refresh itself (a backend may want the Bearer on it): its 401
+    // means the refresh was rejected (AuthSession.refresh ends the session),
+    // and handling it here would wait on its own refresh forever.
+    if (currentSession &&
+        err.response?.statusCode == HttpStatus.unauthorized &&
+        requestOptions.path != ApiConstants.refreshToken) {
       await _handleUnauthorized(err, handler);
       return;
     }
-    if (err.type == DioExceptionType.connectionTimeout ||
-        err.type == DioExceptionType.receiveTimeout) {
+    // Cut off mid-request (upload or response body): Dio says `unknown`, but
+    // for the user it is the network, not an unknown error. A local file
+    // error (e.g. an upload's temporary file deleted) is a bug, not offline.
+    final cause = err.error;
+    if (err.type == DioExceptionType.unknown &&
+        cause is IOException &&
+        cause is! FileSystemException) {
       handler.next(
-        DioException(
+        DioException.connectionError(
           requestOptions: requestOptions,
-          type: DioExceptionType.connectionTimeout,
-        ),
-      );
-      return;
-    }
-    // Only a failure without a response can mean "offline"; checking before
-    // every request would add a DNS lookup to each call.
-    if (err.response == null &&
-        !await _checkConnectivity(baseUrl: requestOptions.baseUrl)) {
-      handler.next(
-        DioException(
-          requestOptions: requestOptions,
-          type: DioExceptionType.connectionError,
+          reason: '${err.error}',
+          error: err.error,
         ),
       );
       return;
@@ -113,11 +149,6 @@ class DioInterceptor extends Interceptor {
     ErrorInterceptorHandler handler,
   ) async {
     final options = err.requestOptions;
-    if (_isForceLogout(err.response)) {
-      await _logout();
-      handler.next(err);
-      return;
-    }
     // A fresh token was just issued for this retry: a 401 now comes from this
     // endpoint (e.g. a wrong current password), not from the session.
     if (options.extra[_retriedKey] == true) {
@@ -130,11 +161,13 @@ class DioInterceptor extends Interceptor {
     } catch (e) {
       // Session kept (offline, timeout, 5xx): report that failure, e.g.
       // "network error". Session ended: the router is already leaving.
-      handler.next(e is DioException && !_isRefreshRejected(e) ? e : err);
+      handler.next(
+        e is DioException && !AuthSession.isRefreshRejected(e) ? e : err,
+      );
       return;
     }
 
-    // onRequest attaches the new token from storage.
+    // onRequest attaches the new token, if the session is still current.
     options.extra[_retriedKey] = true;
     // A FormData body can only be sent once.
     final data = options.data;
@@ -146,63 +179,20 @@ class DioInterceptor extends Interceptor {
     }
   }
 
-  Future<String> _refreshAccessToken(RequestOptions failed) async {
+  Future<void> _refreshAccessToken(RequestOptions failed) async {
     // Another request refreshed after this one was sent: just retry.
-    final current = await _secureStorage.getAccessToken();
+    final current = await _session.accessToken;
     if (current != null &&
         current.isNotEmpty &&
         failed.headers['Authorization'] != 'Bearer $current') {
-      return current;
+      return;
     }
-
-    final inFlight = _refreshCompleter;
-    if (inFlight != null) return inFlight.future;
-
-    final completer = _refreshCompleter = Completer<String>();
-    _requestNewToken()
-        .then(completer.complete, onError: completer.completeError)
-        .whenComplete(() => _refreshCompleter = null);
-    return completer.future;
-  }
-
-  Future<String> _requestNewToken() async {
-    try {
-      final refreshToken = await _secureStorage.getRefreshToken();
-      if (refreshToken == null || refreshToken.isEmpty) {
-        throw StateError('No refresh token');
-      }
-      final session = _secureStorage.clearedCount;
-      final response = await _api.refreshToken(
+    await _session.refresh(
+      (refreshToken) => _api.refreshToken(
         RefreshTokenRequestModel(refreshToken: refreshToken),
-      );
-      // Logged out while the refresh was in flight: saving these tokens would
-      // bring the session back on the next app start.
-      if (_secureStorage.clearedCount != session) {
-        throw StateError('Session ended during refresh');
-      }
-      await _secureStorage.saveAccessToken(response.accessToken);
-      final newRefreshToken = response.refreshToken;
-      if (newRefreshToken != null) {
-        await _secureStorage.saveRefreshToken(newRefreshToken);
-      }
-      return response.accessToken;
-    } catch (e) {
-      if (_isRefreshRejected(e)) await _logout();
-      rethrow;
-    }
+      ),
+    );
   }
-
-  /// Only a definite "no" ends the session: no refresh token, or the server
-  /// rejecting it (expired or revoked, e.g. the server asks the user to log in
-  /// again). Offline, timeouts and 5xx keep the tokens so the next call can
-  /// refresh again. Adjust the statuses to the backend.
-  bool _isRefreshRejected(Object error) =>
-      error is! DioException ||
-      const {400, 401, 403}.contains(error.response?.statusCode);
-
-  // Clearing tokens notifies the router, which moves screens that need login
-  // to Login (see `refreshListenable` in app_router.dart).
-  Future<void> _logout() => _secureStorage.clearTokens();
 
   /// The server ends the session for good (e.g. the user was deleted): logout
   /// without trying a refresh. Reads the raw body, not a DTO, so an unexpected

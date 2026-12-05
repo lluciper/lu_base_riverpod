@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$LoginState {
 
- EmailEntity get email; PasswordEntity get password; bool get isValidButton;
+ EmailEntity get email; PasswordEntity get password;
 /// Create a copy of LoginState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $LoginStateCopyWith<LoginState> get copyWith => _$LoginStateCopyWithImpl<LoginSt
 @override
 bool operator ==(Object other) {
   final _this = this as LoginState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LoginState&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.password, _this.password) || other.password == _this.password)&&(identical(other.isValidButton, _this.isValidButton) || other.isValidButton == _this.isValidButton));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LoginState&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.password, _this.password) || other.password == _this.password));
 }
 
 
 @override
 int get hashCode {
   final _this = this as LoginState;
-  return Object.hash(runtimeType,_this.email,_this.password,_this.isValidButton);
+  return Object.hash(runtimeType,_this.email,_this.password);
 }
 
 @override
 String toString() {
   final _this = this as LoginState;
-  return 'LoginState(email: ${_this.email}, password: ${_this.password}, isValidButton: ${_this.isValidButton})';
+  return 'LoginState(email: ${_this.email}, password: ${_this.password})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $LoginStateCopyWith<$Res>  {
   factory $LoginStateCopyWith(LoginState value, $Res Function(LoginState) _then) = _$LoginStateCopyWithImpl;
 @useResult
 $Res call({
- EmailEntity email, PasswordEntity password, bool isValidButton
+ EmailEntity email, PasswordEntity password
 });
 
 
@@ -68,12 +68,11 @@ class _$LoginStateCopyWithImpl<$Res>
 
 /// Create a copy of LoginState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? email = null,Object? password = null,Object? isValidButton = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? email = null,Object? password = null,}) {
   return _then(LoginState(
 email: null == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
 as EmailEntity,password: null == password ? _self.password : password // ignore: cast_nullable_to_non_nullable
-as PasswordEntity,isValidButton: null == isValidButton ? _self.isValidButton : isValidButton // ignore: cast_nullable_to_non_nullable
-as bool,
+as PasswordEntity,
   ));
 }
 /// Create a copy of LoginState
@@ -173,10 +172,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( EmailEntity email,  PasswordEntity password,  bool isValidButton)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( EmailEntity email,  PasswordEntity password)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _LoginState() when $default != null:
-return $default(_that.email,_that.password,_that.isValidButton);case _:
+return $default(_that.email,_that.password);case _:
   return orElse();
 
 }
@@ -194,10 +193,10 @@ return $default(_that.email,_that.password,_that.isValidButton);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( EmailEntity email,  PasswordEntity password,  bool isValidButton)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( EmailEntity email,  PasswordEntity password)  $default,) {final _that = this;
 switch (_that) {
 case _LoginState():
-return $default(_that.email,_that.password,_that.isValidButton);}
+return $default(_that.email,_that.password);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -211,10 +210,10 @@ return $default(_that.email,_that.password,_that.isValidButton);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( EmailEntity email,  PasswordEntity password,  bool isValidButton)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( EmailEntity email,  PasswordEntity password)?  $default,) {final _that = this;
 switch (_that) {
 case _LoginState() when $default != null:
-return $default(_that.email,_that.password,_that.isValidButton);case _:
+return $default(_that.email,_that.password);case _:
   return null;
 
 }
@@ -226,12 +225,11 @@ return $default(_that.email,_that.password,_that.isValidButton);case _:
 
 
 class _LoginState extends LoginState {
-  const _LoginState({required this.email, required this.password, required this.isValidButton}): super._();
+  const _LoginState({required this.email, required this.password}): super._();
   
 
 @override final  EmailEntity email;
 @override final  PasswordEntity password;
-@override final  bool isValidButton;
 
 /// Create a copy of LoginState
 /// with the given fields replaced by the non-null parameter values.
@@ -243,18 +241,18 @@ _$LoginStateCopyWith<_LoginState> get copyWith => __$LoginStateCopyWithImpl<_Log
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LoginState&&(identical(other.email, email) || other.email == email)&&(identical(other.password, password) || other.password == password)&&(identical(other.isValidButton, isValidButton) || other.isValidButton == isValidButton));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LoginState&&(identical(other.email, email) || other.email == email)&&(identical(other.password, password) || other.password == password));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,email,password,isValidButton);
+    return Object.hash(runtimeType,email,password);
 }
 
 @override
 String toString() {
-    return 'LoginState(email: $email, password: $password, isValidButton: $isValidButton)';
+    return 'LoginState(email: $email, password: $password)';
 }
 
 
@@ -265,7 +263,7 @@ abstract mixin class _$LoginStateCopyWith<$Res> implements $LoginStateCopyWith<$
   factory _$LoginStateCopyWith(_LoginState value, $Res Function(_LoginState) _then) = __$LoginStateCopyWithImpl;
 @override @useResult
 $Res call({
- EmailEntity email, PasswordEntity password, bool isValidButton
+ EmailEntity email, PasswordEntity password
 });
 
 
@@ -282,12 +280,11 @@ class __$LoginStateCopyWithImpl<$Res>
 
 /// Create a copy of LoginState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? email = null,Object? password = null,Object? isValidButton = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? email = null,Object? password = null,}) {
   return _then(_LoginState(
 email: null == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
 as EmailEntity,password: null == password ? _self.password : password // ignore: cast_nullable_to_non_nullable
-as PasswordEntity,isValidButton: null == isValidButton ? _self.isValidButton : isValidButton // ignore: cast_nullable_to_non_nullable
-as bool,
+as PasswordEntity,
   ));
 }
 

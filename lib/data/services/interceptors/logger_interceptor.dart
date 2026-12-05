@@ -1,187 +1,59 @@
 import 'package:dio/dio.dart';
 
 import '../../../utils/logger/logger_helper.dart';
-import '../api/api_constants.dart';
 
+/// One line per request, response and error: method, URL without its query
+/// or credentials, status, time taken. Never a body, header, query or
+/// `err.message` (which can quote the URL with its query) — they carry
+/// passwords and tokens. The path is printed: never put a secret in it (a
+/// token in `/verify-email/<token>` ends up in the debug log).
+///
+/// Bodies and headers: Flutter DevTools → Network. Dio's default
+/// `IOHttpClientAdapter` uses `dart:io` `HttpClient`, which DevTools records
+/// (`ext.dart.io.*` service extensions, debug and profile builds only — not
+/// release) once its Network page is open.
+///
+/// Một dòng cho mỗi request, response, lỗi: method, URL bỏ query và userinfo,
+/// status, thời gian. Không in body, header, query, `err.message`; path vẫn in
+/// nên không đặt bí mật trong path. Xem body/header bằng Flutter DevTools →
+/// Network (chỉ debug/profile, từ lúc mở trang Network).
 class LoggerInterceptor extends Interceptor {
-  LoggerInterceptor({
-    this.requestHeader = true,
-    this.requestBody = true,
-    this.responseBody = true,
-    this.responseHeader = true,
-    this.error = true,
-    this.maxWidth = 99,
-  });
-
-  final bool requestHeader;
-
-  final bool requestBody;
-
-  final bool responseBody;
-
-  final bool responseHeader;
-
-  final bool error;
-
-  final int maxWidth;
+  static const _startKey = 'logger_start';
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    _printRequestHeader(options);
-    if (options.headers.isNotEmpty) {
-      _prettyPrintData(
-        data: options.queryParameters,
-        header: 'Query Parameters',
-        isError: false,
-      );
-    }
-
-    if (requestBody && options.method != 'GET' && !_hasSecrets(options)) {
-      final Object? data = options.data;
-      if (data == null) {
-        super.onRequest(options, handler);
-        return;
-      } else if (data is FormData) {
-        final formDataMap = <String, Object>{}
-          ..addEntries(data.fields)
-          ..addEntries(data.files);
-        _prettyPrintData(
-          data: formDataMap,
-          header: 'Form data | ${data.boundary}',
-          isError: false,
-        );
-      } else {
-        _prettyPrintData(data: data, header: 'Request Body', isError: false);
-      }
-    }
-
-    return super.onRequest(options, handler);
+    options.extra[_startKey] = DateTime.now();
+    LoggerHelper.info('→ ${options.method} ${_url(options.uri)}');
+    handler.next(options);
   }
 
   @override
   void onResponse(Response response, ResponseInterceptorHandler handler) {
-    _printResponseHeader(response);
-    if (responseHeader) {
-      _prettyPrintData(
-        data: response.headers,
-        header: 'Response Header',
-        isError: false,
-      );
-    }
-
-    if (responseBody) {
-      _printResponse(response: response, isError: false);
-    }
-    return super.onResponse(response, handler);
+    final options = response.requestOptions;
+    LoggerHelper.info(
+      '← ${response.statusCode} ${options.method} ${_url(options.uri)} '
+      '${_elapsed(options)}',
+    );
+    handler.next(response);
   }
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
-    if (error) {
-      if (err.type == DioExceptionType.badResponse) {
-        final uri = err.response?.requestOptions.uri;
-        _printHeader(
-          header:
-              'DioError '
-              '║ Status: ${err.response?.statusCode} '
-              '${err.response?.statusMessage}',
-          text: uri.toString(),
-          isError: true,
-        );
-        if (err.response != null && err.response?.data != null) {
-          _printResponse(response: err.response, isError: true);
-        }
-      } else {
-        _printHeader(
-          header: 'DioError ║ ${err.type}',
-          text: err.message ?? 'Message is null',
-          isError: true,
-        );
-      }
-    }
-    return super.onError(err, handler);
-  }
-
-  void _printRequestHeader(RequestOptions options) {
-    final uri = options.uri;
-    final method = options.method;
-    _printHeader(
-      header: 'Request ║ $method',
-      text: uri.toString(),
-      isError: false,
+    final options = err.requestOptions;
+    LoggerHelper.error(
+      '✕ ${err.type.name} ${err.response?.statusCode ?? '-'} '
+      '${options.method} ${_url(options.uri)} ${_elapsed(options)}',
     );
+    handler.next(err);
   }
 
-  void _printResponseHeader(Response<dynamic> response) {
-    final uri = response.requestOptions.uri;
-    final method = response.requestOptions.method;
+  static String _url(Uri uri) =>
+      '${uri.replace(userInfo: '')}'.split(RegExp('[?#]')).first;
 
-    _printHeader(
-      header:
-          'Response '
-          '║ $method '
-          '║ Status: ${response.statusCode} ${response.statusMessage}',
-      text: uri.toString(),
-      isError: false,
-    );
-  }
-
-  void _printHeader({
-    required String header,
-    required String text,
-    required bool isError,
-  }) {
-    _printLine(text: '╔║ $header ║', isError: isError);
-    _print(text: '║  $text', isError: isError);
-    _printLine(text: '╚', isError: isError);
-  }
-
-  void _prettyPrintData({
-    required Object? data,
-    required String header,
-    required bool isError,
-  }) {
-    if (data is Map && data.isEmpty) {
-      return;
-    } else {
-      _printLine(text: '╔ $header ', isError: isError);
-      LoggerHelper.stringify(data)
-          .trim()
-          .split('\n')
-          .forEach((element) => _print(text: '║  $element', isError: isError));
-      _printLine(text: '╚', isError: isError);
-    }
-  }
-
-  void _printLine({required String text, required bool isError}) {
-    _print(
-      text:
-          '$text'
-          '${'═' * (maxWidth - text.length)}',
-      isError: isError,
-    );
-  }
-
-  void _printResponse({
-    required Response<dynamic>? response,
-    required bool isError,
-  }) {
-    final Object? data = response?.data;
-
-    if (data != null && !_hasSecrets(response!.requestOptions)) {
-      _prettyPrintData(data: data, header: 'Response Body', isError: isError);
-    }
-  }
-
-  /// Login/refresh bodies carry passwords and tokens: never print them.
-  bool _hasSecrets(RequestOptions options) =>
-      ApiConstants.nonAuthenticatedPaths.contains(options.path);
-
-  void _print({required String text, required bool isError}) {
-    if (isError) {
-      LoggerHelper.error(text);
-    } else {
-      LoggerHelper.info(text);
-    }
-  }
+  static String _elapsed(RequestOptions options) =>
+      switch (options.extra[_startKey]) {
+        final DateTime start =>
+          '${DateTime.now().difference(start).inMilliseconds}ms',
+        _ => '',
+      };
 }

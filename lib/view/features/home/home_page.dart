@@ -28,7 +28,7 @@ class _HomePageState extends BasePageState<HomePage, HomeViewModel> {
       IconButton(
         icon: const Icon(Icons.logout),
         tooltip: S.current.logout,
-        onPressed: () => viewModel.logout().subscribeHandleError(this),
+        onPressed: () => run(viewModel.logout()),
       ),
     ],
   );
@@ -41,7 +41,9 @@ class _HomePageState extends BasePageState<HomePage, HomeViewModel> {
         Text(S.current.welcome, textAlign: TextAlign.center),
         const SizedBox(height: 16),
         ElevatedButton(
-          onPressed: () => const DetailRoute().push(context),
+          // go, not push: the URL then names Detail, so a session ending
+          // there returns to it after login. Back still goes to Home.
+          onPressed: () => const DetailRoute().go(context),
           child: Text(S.current.home_open_detail),
         ),
       ],

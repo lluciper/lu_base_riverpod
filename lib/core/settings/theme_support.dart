@@ -12,8 +12,4 @@ class ThemeSupport extends Notifier<Brightness> {
   void setBrightness(Brightness brightness) {
     state = brightness;
   }
-
-  void clearBrightness() {
-    state = Brightness.light;
-  }
 }

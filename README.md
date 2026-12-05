@@ -1,7 +1,7 @@
 <h1 align="center">luBaseRiverpod</h1>
 
 <p align="center">
-  Base Flutter <b>MVVM + Riverpod 3</b> để khởi tạo app mới thật nhanh — đã có sẵn đăng nhập, refresh token,<br>
+  Base Flutter <b>MVVM + Riverpod 3</b> (Android + iOS) để khởi tạo app mới thật nhanh — đã có sẵn đăng nhập, refresh token,<br>
   deep link, 3 môi trường, đa ngôn ngữ, test và CI. Clone về, đổi tên, viết feature. ✨
 </p>
 
@@ -13,21 +13,20 @@
   <a href="https://github.com/lluciper/luBaseRiverpod/actions/workflows/ci.yml"><img src="https://github.com/lluciper/luBaseRiverpod/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
 </p>
 
+> README giới thiệu, dẫn đường và giữ lệnh chạy/build. Quy tắc kỹ thuật ở [`CLAUDE.md`](CLAUDE.md) (cơ chế chi tiết ở doc comment của code), bảng file test và cách viết test ở [`test/README.md`](test/README.md); mục tiêu và quy tắc nghiệp vụ ở [`PROJECT.md`](PROJECT.md).
+
 ---
 
 ## Mục lục
 
 1. [Base có gì?](#-base-có-gì)
-2. [Công nghệ](#-công-nghệ)
-3. [Chuẩn bị máy](#-chuẩn-bị-máy)
-4. [Bắt đầu một project mới từ base](#-bắt-đầu-một-project-mới-từ-base)
-5. [Chạy và build](#-chạy-và-build)
-6. [Kiến trúc](#-kiến-trúc)
-7. [Các thành phần của base](#-các-thành-phần-của-base)
-8. [Thêm một feature](#-thêm-một-feature)
-9. [Test và CI](#-test-và-ci)
-10. [Làm việc cùng Claude Code](#-làm-việc-cùng-claude-code)
-11. [Giới hạn đã biết](#-giới-hạn-đã-biết)
+2. [Chuẩn bị máy](#-chuẩn-bị-máy)
+3. [Bắt đầu một project mới từ base](#-bắt-đầu-một-project-mới-từ-base)
+4. [Chạy và thử deep link](#-chạy-và-thử-deep-link)
+5. [Kiến trúc trong 3 hình](#-kiến-trúc-trong-3-hình)
+6. [Thêm feature, sửa lỗi](#-thêm-feature-sửa-lỗi)
+7. [Làm việc cùng Claude Code](#-làm-việc-cùng-claude-code)
+8. [Tìm gì ở đâu](#-tìm-gì-ở-đâu)
 
 ---
 
@@ -36,34 +35,16 @@
 | | Tính năng | Ghi chú |
 |---|---|---|
 | 🏛️ | **MVVM + Riverpod 3** | `BasePage` / `BaseViewModel`, quy tắc phụ thuộc giữa các tầng rõ ràng |
-| 🔐 | **Đăng nhập & token** | Lưu token an toàn, refresh **một lần dùng chung** khi nhiều request cùng 401, retry tự động, chỉ đăng xuất khi server thật sự từ chối |
+| 🔐 | **Đăng nhập & token** | Lưu token an toàn, refresh **một lần dùng chung** khi nhiều request cùng 401, retry tự động, chính sách kết thúc phiên rõ ràng |
 | 🔗 | **Deep link** | `lubaseriverpod://app/<màn>`; chưa đăng nhập thì qua Login rồi **đi tiếp đúng màn**; có param |
 | 🧭 | **Điều hướng typed** | go_router + go_router_builder, guard đăng nhập, hết phiên tự về Login |
 | 🌍 | **3 môi trường** | dev / stg / prod qua `dart_defines/*.json`, Android flavor cài song song, cấu hình VS Code sẵn |
-| 🗣️ | **Đa ngôn ngữ** | Tiếng Anh + Tiếng Việt (ARB), đổi ngôn ngữ ngay trong app |
-| 🌗 | **Sáng / tối** | Đổi theme ngay trong app, màu qua `context.colors` |
-| 🚨 | **Xử lý lỗi** | Thông báo lỗi thân thiện (hiện `msg` của server), một chỗ gom lỗi để gắn Crashlytics/Sentry |
-| ⏳ | **Loading** | Overlay tự tắt khi **mọi** request xong, không dùng `ref` sau khi page đóng |
+| 🗣️ | **Đa ngôn ngữ** | Tiếng Anh + Tiếng Việt (ARB), đổi ngôn ngữ lúc chạy qua `localeProvider` |
+| 🌗 | **Sáng / tối** | Đổi theme lúc chạy qua `themeProvider`, màu qua `context.colors` |
+| 🚨 | **Xử lý lỗi** | Thông báo lỗi thân thiện (hiện thông báo của server), một chỗ gom lỗi để gắn Crashlytics/Sentry |
+| ⏳ | **Loading** | Overlay tự tắt khi **mọi** request xong, chặn chạm, bàn phím và trình đọc màn hình |
 | 🧪 | **Test + CI** | Hơn 100 test bảo vệ hành vi của base, GitHub Actions kiểm tra code sinh, format, analyze, test |
-| 🤖 | **Skill cho Claude Code** | `/project-setup`, `/feature-team`, `/bugfix-team` — làm việc như một team BA → DEV → QA |
-
----
-
-## 🧰 Công nghệ
-
-| Mảng | Thư viện |
-|---|---|
-| SDK | Flutter 3.47 · Dart 3.13 |
-| State / DI | `flutter_riverpod` 3.4 (`Notifier`, `NotifierProvider`) |
-| Điều hướng | `go_router` 18 + `go_router_builder` 4.5 |
-| Mạng | `dio` 5.11 + `retrofit` 4.10 |
-| Model | `freezed` 4 (state, entity) · `json_serializable` 6 (DTO) |
-| Lưu trữ | `flutter_secure_storage` 11 (token) · `shared_preferences` |
-| Đa ngôn ngữ | `intl` + `intl_utils` (class `S`) |
-| Asset | `flutter_gen` (class `Assets`) |
-| Lint | `flutter_lints` + `riverpod_lint` 3.1 |
-| Android | Gradle 9.3.1 · AGP 9.1 · Kotlin 2.4 · Java 17 |
-| iOS | Deployment target 15.0 · Swift Package Manager |
+| 🤖 | **Skill cho Claude Code** | `/project-setup`, `/feature-team`, `/bugfix-team` — làm việc như một team BA, DEV, QA, Tech Lead |
 
 ---
 
@@ -71,7 +52,7 @@
 
 - **Flutter 3.47.x** (`flutter --version`).
 - **Xcode** (build iOS) và **Android Studio** (có sẵn JDK 17+ và Android SDK).
-- Chấp nhận license Android một lần: `flutter doctor --android-licenses`.
+- Chấp nhận license một lần: `flutter doctor --android-licenses` và `sudo xcodebuild -license accept` (sau mỗi lần Xcode tự cập nhật — thiếu nó thì cả `flutter test` cũng lỗi).
 - **VS Code** + extension *Flutter* (để dùng các cấu hình chạy có sẵn).
 - `make` (macOS có sẵn).
 
@@ -86,16 +67,24 @@ Kiểm tra nhanh: `flutter doctor` không còn mục đỏ nào ở Flutter / An
 ```bash
 git clone git@github.com:lluciper/luBaseRiverpod.git my_app
 cd my_app
-rm -rf .git && git init          # bỏ lịch sử của base, bắt đầu lịch sử mới
+rm -rf .git && git init -b main  # bỏ lịch sử của base; nhánh `main` để CI chạy
 ```
 
 > Hoặc bấm **Use this template** trên GitHub nếu repo được bật chế độ template.
 
-### Bước 2 — Cài đặt và sinh code
+**Giữ liên kết với base** để nhận bản sửa về sau: trước `rm -rf .git`, ghi lại commit base (`git rev-parse HEAD`, vd. vào `docs/project-log.md`), rồi `git remote add base git@github.com:lluciper/luBaseRiverpod.git`. **Phần base** (bỏ đường dẫn dự án đã xoá; `app.dart`, `app_router.dart`, `CLAUDE.md` có phần riêng của dự án nên có thể phải gộp tay):
 
 ```bash
-make init        # flutter pub get + build_runner + l10n
-make check       # dart analyze --fatal-infos + flutter test → phải xanh
+BASE=(lib/main.dart lib/app.dart lib/app_router.dart lib/core lib/data/services lib/data/repositories/auth lib/utils lib/view/entities test android/app/build.gradle.kts .github makefile CLAUDE.md .claude)
+git fetch base && git diff <commit đã ghi> base/main -- "${BASE[@]}" | git apply -3   # nhận bản sửa, xem lại trước khi commit
+git format-patch -1 <commit> -- "${BASE[@]}"                                         # chiều ngược lại: sửa lỗi base ở dự án → git apply ở repo base
+```
+
+### Bước 2 — Cài đặt và kiểm tra
+
+```bash
+make init        # pub get + sinh code + l10n
+make check       # format + analyze + test → phải xanh
 ```
 
 ### Bước 3 — Chạy thử base trước khi sửa gì
@@ -114,20 +103,7 @@ VS Code → **Run and Debug** → chọn **`dev iOS`** hoặc **`dev Android`** 
 
 Skill sẽ hỏi lại những gì còn thiếu, ghi mục tiêu vào [`PROJECT.md`](PROJECT.md), cấu hình base và lập backlog feature.
 
-**Cách tay** — làm lần lượt (danh sách đầy đủ, đúng từng file: [`setup-checklist.md`](.claude/skills/project-setup/setup-checklist.md)):
-
-| # | Việc | Sửa ở đâu |
-|---|---|---|
-| 1 | **Tên app & bundle id** | Android: `android/app/build.gradle.kts` (`namespace`, `applicationId`, `resValue("string", "app_name", …)` từng flavor) và chuyển `MainActivity.kt` sang thư mục package mới · iOS: `PRODUCT_BUNDLE_IDENTIFIER`, `CFBundleDisplayName` · Web: `web/index.html`, `web/manifest.json` |
-| 2 | **Scheme deep link** | `AndroidManifest.xml` (`android:scheme`), `Info.plist` (`CFBundleURLSchemes`), test `test/app_router_test.dart` và `test/platform_config_test.dart` |
-| 3 | **Ký app iOS** | Xcode → Runner → *Signing & Capabilities* → chọn Team của bạn |
-| 4 | **Base URL từng môi trường** | `lib/data/services/api/api_constants.dart` (`devBaseUrl`, `stagingBaseUrl`, `prodBaseUrl`) |
-| 5 | **API đăng nhập** | `ApiConstants.login` / `refreshToken`, DTO trong `lib/data/models/auth/`, mã lỗi từ chối refresh trong `DioInterceptor._isRefreshRejected`, khoá `forceLogout`, khoá thông báo lỗi trong `ErrorHelper._serverMessage` |
-| 6 | **Tắt đăng nhập giả** khi dev đã có API | `lib/core/di/dependence.dart` → `demoLogin: false`, xoá `DemoAuthRepository` |
-| 7 | **Màu, font, icon** | `lib/resources/app_colors.dart`, `pubspec.yaml` (`fonts:`), `assets/` → `make gen` |
-| 8 | **Ngôn ngữ** | `lib/resources/l10n/intl_*.arb` → `make l10n` |
-| 9 | **Màn mẫu** | Login / Home / Detail: giữ làm mẫu hoặc thay bằng màn thật |
-| 10 | **README / PROJECT.md** | Ghi lại mục tiêu, phạm vi dự án |
+**Cách tay:** làm theo [`setup-checklist.md`](.claude/skills/project-setup/setup-checklist.md) — đủ từng việc (tên app, bundle id, scheme deep link, base URL, API đăng nhập, màu/font, ngôn ngữ, nền tảng, ký app…) và đúng từng file.
 
 ### Bước 5 — Kiểm tra rồi commit
 
@@ -135,47 +111,38 @@ Skill sẽ hỏi lại những gì còn thiếu, ghi mục tiêu vào [`PROJECT.
 make gen && make l10n
 dart format lib test
 make check
-git add . && git commit -m "Init project from luBaseRiverpod"
+git add -A && git commit -m "Init project from luBaseRiverpod"
 ```
 
-Đẩy lên GitHub là CI chạy tự động. Nhớ commit cả `pubspec.lock`.
+Đẩy lên GitHub là CI chạy tự động.
 
 ---
 
-## 🏃 Chạy và build
+## 🏃 Chạy và thử deep link
 
-### Môi trường
-
-| Môi trường | Cấu hình VS Code | File define | Android flavor |
-|---|---|---|---|
-| **dev** | `dev iOS` · `dev Android` | `dart_defines/develop.json` | `dev` → `….dev`, tên "… Dev" |
-| **stg** | `stg iOS` · `stg Android` | `dart_defines/stage.json` | `stage` → `….stg`, tên "… Stg" |
-| **prod** | `prod iOS` · `prod Android` | `dart_defines/production.json` | `prod` → applicationId gốc |
-
-- Android có flavor nên **cài song song được 3 bản**; iOS không có flavor.
-- File `dart_defines` được commit → **không bao giờ để bí mật trong đó**.
-
-### Dòng lệnh
+Chạy: VS Code → **Run and Debug** → chọn `dev|stg|prod` × `iOS|Android` (`.vscode/launch.json`). Dòng lệnh:
 
 ```bash
-# Android: bắt buộc --flavor
-flutter run --flavor dev --dart-define-from-file=dart_defines/develop.json
-# iOS / web
-flutter run --dart-define-from-file=dart_defines/develop.json
-
-# Build phát hành
+flutter run --flavor dev --dart-define-from-file=dart_defines/develop.json   # Android: bắt buộc --flavor
+flutter run --dart-define-from-file=dart_defines/develop.json                # iOS
 flutter build appbundle --flavor prod --dart-define-from-file=dart_defines/production.json
 flutter build ipa --dart-define-from-file=dart_defines/production.json
 ```
 
-### Thử deep link
+| Môi trường | File define | `ENV` | Android flavor |
+|---|---|---|---|
+| dev | `dart_defines/develop.json` | `development` | `dev` (`….dev`, "… Dev") |
+| stg | `dart_defines/stage.json` | `staging` | `stage` (`….stg`, "… Stg") |
+| prod | `dart_defines/production.json` | `production` | `prod` (applicationId gốc) |
 
-Định dạng: **`lubaseriverpod://app/<đường dẫn>`**
+Android có flavor (`android/app/build.gradle.kts`, cài song song 3 bản); iOS không có (một bundle id). Quy tắc của `ENV`, thêm môi trường: [`CLAUDE.md` § Môi trường](CLAUDE.md#môi-trường).
+
+Định dạng deep link: **`lubaseriverpod://app/<đường dẫn>`**
 
 | Link | Kết quả |
 |---|---|
 | `lubaseriverpod://app/home` | Màn Home |
-| `lubaseriverpod://app/login` | Màn Login |
+| `lubaseriverpod://app/login` | Màn Login (đang đăng nhập → Home) |
 | `lubaseriverpod://app/home/detail?id=42` | Màn Chi tiết — "Tham số: 42" |
 | `lubaseriverpod://app/home/detail?id=Xin%20ch%C3%A0o` | "Tham số: Xin chào" (mã hoá URL) |
 
@@ -190,7 +157,7 @@ Máy thật: dán link vào Notes / Safari / Chrome rồi bấm.
 
 ---
 
-## 🧱 Kiến trúc
+## 🧱 Kiến trúc trong 3 hình
 
 ### Luồng MVVM
 
@@ -198,60 +165,12 @@ Máy thật: dán link vào Notes / Safari / Chrome rồi bấm.
 flowchart LR
   V["View<br/>*_page.dart · widgets/"] -->|gọi hàm| VM["ViewModel<br/>*_view_model.dart"]
   VM -->|repository.auth…| R["Repository<br/>data/repositories"]
-  R --> S["Services<br/>DioClient · SecureStorage · SharePreference"]
+  R --> S["Services<br/>DioClient · AuthSession · SharePreference"]
   S -->|HTTP| API[("Backend")]
   VM -. state .-> V
 ```
 
-- **View** chỉ hiển thị và gọi `viewModel.x()`; không gọi API, không validate.
-- **ViewModel** giữ state (freezed), gọi repository; không biết `BuildContext`, không điều hướng, không mở dialog.
-- **Repository** gom logic dữ liệu theo domain; **Services** là API client và storage.
-
-### Cấu trúc thư mục
-
-```
-lib/
-├── main.dart              # Bắt lỗi toàn cục, chọn môi trường, khởi tạo DI → runApp
-├── app.dart               # MaterialApp.router: router, ngôn ngữ, theme
-├── app_router.dart        # Toàn bộ route (typed), deep link, guard đăng nhập
-├── core/                  # Hạ tầng base — KHÔNG biết feature nào
-│   ├── base/              # BasePage / BasePageState (+ FutureEx), BaseViewModel
-│   ├── config/            # Môi trường (AppFlavor)
-│   ├── di/                # Composition root: Dio, storage, Repository
-│   ├── lifecycle/         # RefreshService, VisibilityWrapper
-│   ├── settings/          # localeProvider, themeProvider
-│   └── widgets/           # dialog/ (BaseDialog, DialogPlatform) · loading/ (LoadingWrapper…)
-├── data/                  # M — Model
-│   ├── models/<domain>/   # DTO theo domain (auth/…)
-│   ├── repositories/      # <domain>/<domain>_repository.dart + Repository gom tất cả
-│   └── services/          # api/ (DioClient, ApiConstants) · interceptors/ · storage/ + Services
-├── view/                  # V + VM
-│   ├── entities/          # Validate input form (email, password…)
-│   └── features/<feature>/  # <feature>_page / _view_model / _state + widgets/
-├── resources/             # Màu, ARB, file sinh (S, Assets)
-└── utils/                 # constants/ · error/ · extensions/ · logger/ · network/
-test/                      # Mirror lib/; fake dùng chung ở test/helpers/fakes.dart
-dart_defines/              # Biến môi trường (ENV) cho dev / stg / prod
-.vscode/launch.json        # Cấu hình chạy dev|stg|prod × iOS|Android
-```
-
-### Quy tắc phụ thuộc
-
-```
-view/ ──▶ core/ ──▶ data/ ──▶ utils/ ──▶ resources/
-```
-
-- Page/widget **không import `data/`** — chỉ ViewModel làm việc với dữ liệu.
-- `core/` không biết feature; feature không import feature khác.
-- `main.dart`, `app.dart`, `app_router.dart` là composition root, được import mọi thứ.
-
-Chi tiết và lý do từng quy tắc: [`CLAUDE.md`](CLAUDE.md).
-
----
-
-## 🧩 Các thành phần của base
-
-### BasePage & BaseViewModel
+Một page trông như thế này:
 
 ```dart
 final _provider = NotifierProvider.autoDispose<LoginViewModel, LoginState>(LoginViewModel.new);
@@ -265,18 +184,15 @@ class _LoginPageState extends BasePageState<LoginPage, LoginViewModel> {
         _provider.listen(ref, (s) => s.email.value ?? ''), // chỉ rebuild khi field này đổi
       );
 
-  void onPressLogin() => viewModel
-      .onPressLogin()
-      .subscribeLoadingFullScreen(this)                            // overlay tới khi xong
-      .subscribeOnSuccess(this, success: (_) => const HomeRoute().go(context))
-      .subscribeHandleError(this);                                 // dialog lỗi thân thiện
+  void onPressLogin() => run(
+        viewModel.onPressLogin(),
+        loading: true,                                    // overlay tới khi xong
+        onSuccess: (_) => const HomeRoute().go(context),  // lỗi → dialog thân thiện
+      );
 }
 ```
 
-- Base giữ ViewModel sống suốt vòng đời page, chặn mọi thao tác với `ref`/`context` sau khi page đóng.
-- Hook vòng đời: `onInitState`, `onStateCreated`, `onAppearedPage`, `onDisappearedPage`, `onRefreshPage`, `onDispose`.
-
-### Đăng nhập, token và phiên
+### Token hết hạn
 
 ```mermaid
 sequenceDiagram
@@ -298,11 +214,7 @@ sequenceDiagram
   end
 ```
 
-**Chỉ đăng xuất khi:** refresh bị server từ chối, không còn refresh token, server trả `forceLogout`, hoặc người dùng bấm Đăng xuất. Đã refresh thành công mà request vẫn 401 → chỉ báo lỗi, vẫn dùng tiếp.
-
-Thêm: token lưu trong Keychain/Keystore (cache trong bộ nhớ), Android tắt backup, cài lại app trên iOS sẽ xoá token cũ, request upload `FormData` được retry đúng.
-
-### Điều hướng & deep link
+### Deep link khi chưa đăng nhập
 
 ```mermaid
 flowchart LR
@@ -312,91 +224,35 @@ flowchart LR
   LG -->|đăng nhập xong| D
 ```
 
-- Route khai báo typed trong `lib/app_router.dart` — thêm param chỉ cần thêm field rồi `make gen`.
-- Màn cần đăng nhập: override `redirect` như `HomeRoute`; route con kế thừa guard của route cha.
-- Mở app không qua link: có token → Home, chưa có → Login. Link không tồn tại → về màn đầu.
-
-### Lỗi, log và báo cáo
-
-| Tình huống | Người dùng thấy |
-|---|---|
-| Mất mạng | "Lỗi mạng…" |
-| Timeout | "Yêu cầu đã hết thời gian chờ…" |
-| 4xx có `msg` từ server | Đúng câu của server |
-| 5xx | "Lỗi máy chủ…" |
-| Lỗi khác (bug) | "Đã xảy ra lỗi…" + gửi về `reportError` |
-
-- Không bao giờ hiện `toString()` cho người dùng.
-- Log request/response chỉ ở bản debug, không in body đăng nhập/refresh (mật khẩu, token).
-- Mọi lỗi không bắt được đi về `lib/utils/error/error_reporter.dart` — chỗ gắn Crashlytics/Sentry.
-
-### Đa ngôn ngữ & theme
-
-- Chuỗi trong `lib/resources/l10n/intl_en.arb` và `intl_vi.arb` → `make l10n` → dùng `S.current.xxx`.
-- Đổi ngôn ngữ: `localeProvider`; đổi sáng/tối: `themeProvider`; màu: `context.colors.xxx`.
+Quy tắc đầy đủ đằng sau 3 hình — cấu trúc thư mục, quy tắc phụ thuộc, MVVM, khi nào kết thúc phiên, deep link, thông báo lỗi, i18n — ở [`CLAUDE.md`](CLAUDE.md).
 
 ---
 
-## ➕ Thêm một feature
+## ➕ Thêm feature, sửa lỗi
 
-**Cách nhanh:** `/feature-team <yêu cầu, ticket, API spec hoặc ảnh Figma>` — skill phân tích yêu cầu thành tiêu chí nghiệm thu, code, viết test, chạy test, review rồi cập nhật `PROJECT.md`.
-
-**Cách tay:**
-
-1. DTO trong `lib/data/models/<domain>/` → `make gen`
-2. Endpoint trong `ApiConstants` + `DioClient`, logic trong `repositories/<domain>/<domain>_repository.dart`
-3. `view/features/<feature>/`: `_state.dart` (freezed), `_view_model.dart`, `_page.dart`
-4. Route trong `lib/app_router.dart` → `make gen` (deep link chạy được luôn)
-5. Chuỗi vào **cả** `intl_en.arb` và `intl_vi.arb` → `make l10n`
-6. Test ViewModel + test page → `make check`
-
-Gặp lỗi: `/bugfix-team <mô tả lỗi, log, ảnh chụp>` — tái hiện bằng test đỏ, tìm nguyên nhân gốc, sửa, thêm test chống tái phát.
-
----
-
-## 🧪 Test và CI
-
-```bash
-make check     # dart analyze --fatal-infos + flutter test
-```
-
-| Phần | File test |
-|---|---|
-| BasePage, loading, dialog lỗi, đổi ngôn ngữ | `test/core/base/base_page_test.dart` |
-| Interceptor: refresh dùng chung, retry, chính sách đăng xuất | `test/data/services/interceptors/dio_interceptor_test.dart` |
-| Router: deep link, guard, hết phiên | `test/app_router_test.dart` |
-| App: router + ngôn ngữ + theme | `test/app_test.dart` |
-| Cấu hình native & môi trường | `test/platform_config_test.dart` |
-| Feature mẫu Login (ViewModel + page) | `test/view/features/login/` |
-
-**CI** (`.github/workflows/ci.yml`, mỗi push/PR): sinh lại code + l10n → format → **fail nếu file sinh chưa commit** → `dart analyze --fatal-infos` → `flutter test`.
+- **Feature:** `/feature-team <yêu cầu, ticket, API spec hoặc ảnh Figma>`. Làm tay: [`CLAUDE.md` § Thêm một feature](CLAUDE.md#thêm-một-feature-checklist).
+- **Lỗi:** `/bugfix-team <mô tả lỗi, log, ảnh chụp>`.
+- Trước khi commit: `make check` xanh. Quy tắc test: [`CLAUDE.md` § Test](CLAUDE.md#test); bảng file test và cách viết: [`test/README.md`](test/README.md).
 
 ---
 
 ## 🤖 Làm việc cùng Claude Code
 
-| File / lệnh | Dùng để |
-|---|---|
-| [`CLAUDE.md`](CLAUDE.md) | Luật kỹ thuật của base (Claude đọc tự động) |
-| [`PROJECT.md`](PROJECT.md) | Mục tiêu, phạm vi, backlog, quy tắc nghiệp vụ của dự án |
-| `/project-setup` | Khởi tạo dự án mới từ base |
-| `/feature-team` | Làm feature: BA → DEV → QA → Review |
-| `/bugfix-team` | Sửa lỗi: tái hiện → nguyên nhân gốc → sửa → regression |
-
-Nguyên tắc chung: **thay đổi nhỏ nhất mà vẫn trọn vẹn** (theo [ponytail](https://github.com/dietrichgebert/ponytail)) — đọc trước, dùng lại cái có sẵn, không bao giờ cắt validate, xử lý lỗi, bảo mật, accessibility.
+Claude đọc [`CLAUDE.md`](CLAUDE.md) và [`PROJECT.md`](PROJECT.md) tự động. Ba skill `/project-setup`, `/feature-team`, `/bugfix-team` làm việc như một team (BA, DEV, QA, Tech Lead trao đổi qua lại, review, nghiệm thu) — xem [`CLAUDE.md` § Skills](CLAUDE.md#skills).
 
 ---
 
-## 🚧 Giới hạn đã biết
+## 🧭 Tìm gì ở đâu
 
-- API mock của dev chưa có login → môi trường dev **đăng nhập giả**; stg/prod gọi API thật.
-- Base URL của 3 môi trường đang là cùng một URL mock — cần điền URL thật.
-- Bản release chưa gắn dịch vụ báo crash (chỉ ghi log thiết bị).
-- Ngôn ngữ mặc định `en`, chưa theo máy và chưa lưu lựa chọn; header `Accept-Language` cố định `vi`.
-- iOS chưa có flavor; 3 flavor Android dùng chung scheme deep link (cài song song sẽ hỏi chọn app).
-- Chưa có https App Links / Universal Links.
-
-Danh sách luôn được cập nhật trong [`CLAUDE.md`](CLAUDE.md#giới-hạn-đã-biết).
+| Cần | Ở đâu |
+|---|---|
+| Quy tắc kỹ thuật: lệnh `make`, cấu trúc, quy tắc code, quy tắc test, giới hạn đã biết | [`CLAUDE.md`](CLAUDE.md) |
+| Lệnh chạy/build, bảng môi trường, thử deep link | [Chạy và thử deep link](#-chạy-và-thử-deep-link) |
+| Bảng file test, cách viết test | [`test/README.md`](test/README.md) |
+| Mục tiêu, phạm vi, backlog, quy tắc nghiệp vụ | [`PROJECT.md`](PROJECT.md) (lịch sử: [`docs/project-log.md`](docs/project-log.md)) |
+| Dựng dự án mới: sửa file nào | [`setup-checklist.md`](.claude/skills/project-setup/setup-checklist.md) |
+| Gặp lỗi: triệu chứng → nguyên nhân | [`diagnosis-guide.md`](.claude/skills/bugfix-team/diagnosis-guide.md) |
+| Giới hạn hiện tại của base | [`CLAUDE.md` § Giới hạn đã biết](CLAUDE.md#giới-hạn-đã-biết) |
 
 ---
 

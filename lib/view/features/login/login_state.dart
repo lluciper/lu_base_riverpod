@@ -10,14 +10,12 @@ sealed class LoginState with _$LoginState {
   const factory LoginState({
     required EmailEntity email,
     required PasswordEntity password,
-    required bool isValidButton,
   }) = _LoginState;
 
   const LoginState._();
 
-  factory LoginState.initial() => LoginState(
-    email: EmailEntity.pure(),
-    password: PasswordEntity.pure(),
-    isValidButton: false,
-  );
+  bool get canSubmit => email.valid && password.valid;
+
+  factory LoginState.initial() =>
+      LoginState(email: EmailEntity.pure(), password: PasswordEntity.pure());
 }

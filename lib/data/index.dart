@@ -11,6 +11,7 @@ export 'repositories/repository.dart';
 // Services
 export 'services/api/api_constants.dart';
 export 'services/api/dio_client.dart';
+export 'services/auth/auth_session.dart';
 export 'services/interceptors/dio_interceptor.dart';
 export 'services/interceptors/logger_interceptor.dart';
 export 'services/services.dart';

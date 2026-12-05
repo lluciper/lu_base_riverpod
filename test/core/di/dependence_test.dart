@@ -10,9 +10,7 @@ void main() {
   const storage = FlutterSecureStorage();
 
   Future<void> init() async {
-    final container = await Dependence.initDependence(
-      AppFlavorValue.development,
-    );
+    final container = await Dependence.initDependence(AppFlavor.development);
     addTearDown(container.dispose);
   }
 
@@ -48,17 +46,47 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({});
 
     for (final (flavor, demo) in [
-      (AppFlavorValue.development, true),
-      (AppFlavorValue.staging, false),
-      (AppFlavorValue.production, false),
+      (AppFlavor.development, true),
+      (AppFlavor.staging, false),
+      (AppFlavor.production, false),
     ]) {
       final container = await Dependence.initDependence(flavor);
       addTearDown(container.dispose);
       expect(
         container.read(repositoryProvider).auth is DemoAuthRepository,
         demo,
-        reason: '${flavor.appFlavorType}',
+        reason: '$flavor',
       );
+    }
+  });
+
+  // SharedPreferences.getString throws TypeError for a value of another type:
+  // read at launch, that would stop the app before its first frame.
+  test('a non-String app_installed counts as a first launch: tokens cleared, '
+      'no error', () async {
+    for (final wrong in <Object>[
+      1,
+      true,
+      ['1'],
+    ]) {
+      SharedPreferences.setMockInitialValues({
+        LocalStorageKey.installed: wrong,
+      });
+      FlutterSecureStorage.setMockInitialValues({
+        LocalStorageKey.accessToken: 'stale',
+        LocalStorageKey.refreshToken: 'stale',
+      });
+
+      await init();
+
+      expect(
+        await storage.read(key: LocalStorageKey.accessToken),
+        isNull,
+        reason: '$wrong',
+      );
+      expect(await storage.read(key: LocalStorageKey.refreshToken), isNull);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(LocalStorageKey.installed), '1', reason: '$wrong');
     }
   });
 }

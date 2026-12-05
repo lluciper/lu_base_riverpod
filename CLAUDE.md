@@ -1,317 +1,174 @@
 # CLAUDE.md
 
-Base project Flutter theo mô hình **MVVM + Riverpod 3**. File này là nguồn sự thật về công nghệ, cấu trúc thư mục và quy tắc code. Đọc trước khi sửa code; khi code thay đổi quy tắc thì cập nhật file này.
+Base Flutter **MVVM + Riverpod 3**. Nguồn sự thật về kỹ thuật của base — code đổi quy tắc thì sửa file này. Hồ sơ dự án (ưu tiên hơn mặc định ở đây khi khác): @PROJECT.md
 
-Hồ sơ dự án — mục tiêu, phạm vi, backlog, quy tắc nghiệp vụ, quy ước riêng (ưu tiên hơn mặc định ở đây khi khác): @PROJECT.md
+## Mỗi quy tắc một chỗ
 
-## Quy trình làm việc (skills)
+Ưu tiên **code > test > tài liệu**: máy kiểm được thì để test kiểm, cơ chế nằm ở doc comment — file này giữ điều bắt buộc biết và trỏ tới đó. Kỹ thuật, luật làm việc, Definition of Done → file này · mục tiêu, nghiệp vụ, quy ước dự án → `PROJECT.md` · bảng file test, cách viết test → `test/README.md` · lệnh chạy/build, bảng môi trường → `README.md` · trong `.claude/skills/`: cách các vai trao đổi, đồ thị bước, hợp đồng vòng lặp, nút → agent → `feature-team/team-handoffs.md` · cách review, bẫy đã gặp, review độc lập → `feature-team/review-guide.md` · bước riêng của skill → `<skill>/SKILL.md` · tra cứu khi setup / khi debug → `project-setup/setup-checklist.md` / `bugfix-team/diagnosis-guide.md` · việc, vùng ghi của một vai → `.claude/agents/<vai>.md` · kết quả từng lần chạy agent (để sửa agent) → `docs/agent-runs.md`. Chỗ khác chỉ dẫn link ("`CLAUDE.md` § Auth & token"), không chép lại; đổi quy tắc → sửa ở nguồn rồi grep xoá chỗ chép.
 
-| Việc | Skill | Ghi chú |
-|---|---|---|
-| Bắt đầu dự án mới từ base / mục tiêu dự án thay đổi | `/project-setup <context>` | Ghi `PROJECT.md`, cấu hình base, lập backlog |
-| Feature / màn hình mới, đổi hành vi feature | `/feature-team <yêu cầu>` | BA → DEV → QA → Review |
-| Sửa lỗi, crash, hành vi sai | `/bugfix-team <báo lỗi>` | Test đỏ → nguyên nhân gốc → sửa → regression |
+## Skills
 
-- `PROJECT.md` §1 (mục tiêu gốc) chép nguyên văn và **chỉ đọc** — không skill nào được diễn giải lại hay sửa; thay đổi mục tiêu đi qua `/project-setup` (thêm bản cập nhật có ngày).
-- Tuỳ chỉnh cách làm cho từng dự án: ghi vào `PROJECT.md` §7, không sửa file skill.
+`/project-setup <context>` — dự án mới từ base / mục tiêu đổi · `/feature-team <yêu cầu>` — feature, màn hình mới, đổi hành vi · `/bugfix-team <báo lỗi>` — lỗi, crash, hành vi sai. Hai skill sau điều phối các agent một-vai ở `.claude/agents/` (BA, viết test, DEV, điều tra, QA kiểm chứng, review, review bảo mật). `PROJECT.md` §1 chép nguyên văn và chỉ đọc (đổi mục tiêu qua `/project-setup`, thêm bản có ngày). Cách làm riêng của dự án → `PROJECT.md` §7, không sửa file skill.
 
-## Nguyên tắc tối giản (theo [ponytail](https://github.com/dietrichgebert/ponytail))
+## Nguyên tắc tối giản ([ponytail](https://github.com/dietrichgebert/ponytail)) — mọi việc, kể cả ngoài skill
 
-Thay đổi nhỏ nhất **mà vẫn giải quyết trọn vẹn**: lười ở lời giải, không lười ở việc đọc hiểu và hoàn thiện thay đổi. Áp dụng cho mọi việc, kể cả ngoài skill.
+Thay đổi nhỏ nhất **mà vẫn trọn vẹn**: lười ở lời giải, không lười đọc hiểu và hoàn thiện.
+1. **Đọc trước**: lần theo luồng thật View → ViewModel → Repository → Service.
+2. **Bản đồ phạm vi**: caller, test, fixture, export `index.dart`, file sinh, ARB mọi ngôn ngữ, cấu hình nền tảng — và điều gì có thể hỏng với người dùng. Tính năng không ai yêu cầu: ngoài phạm vi.
+3. **Bậc thang**, dừng ở bậc đầu đủ dùng: cần tồn tại không (không ai yêu cầu → nêu 1 dòng, không làm) → base đã có (`BasePage` + `run`, entities, `showAppDialog`, repository, widget dùng chung) → Dart/Flutter SDK → framework/nền tảng (go_router, deep link của Flutter, `CircularProgressIndicator.adaptive`…) → dependency đã cài (không thêm dependency cho vài dòng) → một dòng đọc là hiểu → code tối thiểu + test nhỏ nếu có logic.
+4. Không abstraction/wrapper/option/config "để sau"; xoá tốt hơn thêm; giữ tầng, cấu trúc, quy ước sẵn có; code di chuyển/gộp giữ nguyên validate và xử lý lỗi.
+5. **Không bao giờ cắt**: validate ở ranh giới tin cậy (input người dùng, response API, deep link), xử lý lỗi chống mất dữ liệu, bảo mật (token, dữ liệu nhạy cảm trong log), accessibility, thứ người dùng đã yêu cầu.
+6. Logic không tầm thường (rẽ nhánh, vòng lặp, parser, tiền, bảo mật) có ít nhất một test nhỏ.
+7. Đường tắt có giới hạn → `// shortcut: <giới hạn>, <khi nào nâng cấp>` (sổ nợ: `grep -rn "shortcut:" lib`).
+8. Báo cáo kết thúc bằng 1–2 dòng: đã bỏ qua / chưa kiểm tra gì, rủi ro cần biết.
 
-1. **Đọc trước**: đọc code bị ảnh hưởng, lần theo luồng thật View → ViewModel → Repository → Service.
-2. **Bản đồ phạm vi** trước khi viết: mọi chỗ thay đổi phải chạm tới — caller, test, fixture, export trong `index.dart`, file sinh (`make gen`), ARB của mọi ngôn ngữ, cấu hình nền tảng (AndroidManifest, Info.plist) — và điều gì có thể hỏng với người dùng. Tính năng không ai yêu cầu không thuộc phạm vi.
-3. **Bậc thang** — dừng ở bậc đầu tiên đáp ứng trọn vẹn:
-   1. Có cần tồn tại không? Không ai yêu cầu → không làm, nêu tên trong 1 dòng.
-   2. Base/codebase đã có chưa? (`BasePage`, `FutureEx`, entities, extensions, `DialogPlatform`, repository, widget dùng chung)
-   3. Dart/Flutter SDK làm được?
-   4. Tính năng nền tảng/framework có sẵn? (go_router, deep link của Flutter, `CircularProgressIndicator.adaptive`…)
-   5. Dependency đã cài? Không thêm dependency cho vài dòng code.
-   6. Một dòng đọc là hiểu?
-   7. Cuối cùng: code tối thiểu chạy được + test nhỏ nếu có logic.
-4. Không viết abstraction, wrapper, option, config hay code "để sau" khi chưa ai cần. Xoá tốt hơn thêm. Giữ tầng, cấu trúc, quy ước sẵn có. Code di chuyển/gộp giữ nguyên validate và xử lý lỗi.
-5. **Không bao giờ cắt**: validate ở ranh giới tin cậy (input người dùng, response API, deep link), xử lý lỗi chống mất dữ liệu, bảo mật (token, dữ liệu nhạy cảm trong log), accessibility, và mọi thứ người dùng đã yêu cầu.
-6. Logic không tầm thường (rẽ nhánh, vòng lặp, parser, tiền, bảo mật) phải có ít nhất một test nhỏ.
-7. Đường tắt có giới hạn biết trước → comment `// shortcut: <giới hạn>, <khi nào nâng cấp>`. Sổ nợ: `grep -rn "shortcut:" lib`.
-8. Báo cáo luôn kết thúc bằng 1–2 dòng: đã bỏ qua / chưa kiểm tra gì, và rủi ro người dùng cần biết.
+Mức (`PROJECT.md` §7, mặc định `full`): `lite` — làm đúng yêu cầu, nêu phương án nhỏ hơn trong 1 dòng · `full` — toàn bộ ở trên · `ultra` — phần yêu cầu mục tiêu không biện minh được thì hỏi trước khi làm (hỏi, không tự cắt).
 
-**Mức** — đặt trong `PROJECT.md` §7, mặc định `full`:
-- `lite`: làm đúng yêu cầu, nêu phương án nhỏ hơn trong 1 dòng để người dùng chọn.
-- `full`: toàn bộ nguyên tắc trên.
-- `ultra`: thêm bước chất vấn — phần yêu cầu nào mục tiêu không biện minh được thì hỏi lại người dùng trước khi làm (**hỏi, không tự cắt**).
+## Luật làm việc
 
-Review theo cách của `ponytail-review`: `.claude/skills/feature-team/review-guide.md`.
+- Hành vi đúng do yêu cầu và `PROJECT.md` quyết định, không do code hiện tại; mâu thuẫn với mục tiêu/quy tắc đã xác nhận → hỏi, không tự chọn.
+- Không commit/push khi chưa được yêu cầu. Thao tác khó hoàn tác (đổi Dart package name, xoá thư mục nền tảng/feature mẫu, thêm/gỡ dependency) → xác nhận trước.
+- Không xoá/skip test hay nới assertion để cho xanh. Sửa bug: test tái hiện đỏ trước.
+- Kết luận về cách package/framework chạy (callback vòng đời, loại lỗi Dio, go_router xử lý URL…) → kiểm bằng mã nguồn `~/.pub-cache/hosted/pub.dev/<package>` hoặc probe test **ngoài repo** (`flutter test <đường dẫn tuyệt đối>` từ gốc repo), không đoán.
+- Tiết kiệm ngữ cảnh: `CLAUDE.md` và `PROJECT.md` đã nạp sẵn — **không đọc lại**. Guide tra cứu (`diagnosis-guide`, `setup-checklist`) → `grep` mục cần, không đọc cả file. Trong vòng sửa chạy riêng file test liên quan (`flutter test <file> --reporter=failures-only`); `make check` đủ ở đầu (mốc) và cuối.
+
+### Xong khi (Definition of Done)
+
+- [ ] Trước khi sửa đã chạy `make check` làm mốc (số test). Lệnh không chạy được (vd. `Building native assets failed`) → `diagnosis-guide.md` § Môi trường; chưa chạy được thì không báo "xanh".
+- [ ] `make gen` / `make l10n` nếu chạm annotation/ARB; `make check` xanh; báo số test trước → sau.
+- [ ] Logic rủi ro mới có test **đỏ được** khi code sai (viết test trước, hoặc tạm phá code để thử rồi khôi phục).
+- [ ] Đã review theo `review-guide.md` (diện rủi ro thì có review độc lập); mọi "Phải sửa" đã đóng.
+- [ ] Quy tắc/hành vi đổi → sửa ở nguồn, grep xoá chỗ chép; `PROJECT.md` cập nhật (backlog / BR / giả định) và thêm một dòng vào `docs/project-log.md`.
+- [ ] Không còn code debug, test `skip`, file tạm; báo cáo nêu file mới chưa được git track.
+- [ ] Báo cáo có bằng chứng (lệnh + kết quả) và dòng chưa kiểm tra / rủi ro.
 
 ## Công nghệ
 
-| Mảng | Thư viện (bản đang dùng) |
-|---|---|
-| SDK | Flutter 3.47 stable, Dart 3.13 (`sdk: ^3.10`, dùng được dot-shorthand `.start`) |
-| State / DI | `flutter_riverpod` 3.4 (`Notifier`, `NotifierProvider` khai báo tay — `BaseViewModel` không dùng codegen) |
-| Routing | `go_router` 18 + `go_router_builder` 4.5 (typed routes, mixin `with $XRoute`) |
-| Network | `dio` ≥ 5.11 (bản cũ hơn treo request khi interceptor async ném lỗi) + `retrofit` 4.10 |
-| Model / State | `json_serializable` 6 (DTO), `freezed` 4 (state & entity bất biến) |
-| Storage | `shared_preferences`, `flutter_secure_storage` 11 |
-| i18n | `intl` + `intl_utils` 2.8 (dev dependency) — ARB ở `lib/resources/l10n`, class `S` |
-| Assets | `flutter_gen` (class `Assets`) |
-| Khác | `visibility_detector`, `connectivity_plus`, `logger` |
-| Lint | `flutter_lints` + `riverpod_lint` 3.1 (bật qua `plugins:` trong `analysis_options.yaml`) |
+Phiên bản: `pubspec.yaml`/`pubspec.lock` (Flutter 3.47, Dart 3.13 — dùng được dot-shorthand `.start`). Điều không tự thấy: Riverpod 3 `Notifier`/`NotifierProvider` khai báo tay, không codegen · go_router_builder typed routes `with $XRoute` · `riverpod_lint` khai báo ở `plugins:` của `analysis_options.yaml` (analyzer tự tải — không thêm vào `dev_dependencies`) · iOS dùng Swift Package Manager, không CocoaPods (plugin chỉ hỗ trợ CocoaPods → Flutter tự tạo lại `ios/Podfile`, máy cần `pod`).
 
 ## Lệnh
 
 ```bash
-make init        # pub get + build_runner + l10n
-make gen         # dart run build_runner build — sau khi sửa @riverpod/@freezed/@JsonSerializable/@RestApi/@TypedGoRoute
-make l10n        # dart run intl_utils:generate — sau khi sửa file .arb
-make check       # dart analyze --fatal-infos + flutter test — phải sạch trước khi commit
+make init    # pub get + build_runner + l10n
+make gen     # sau khi sửa @freezed / @JsonSerializable / @RestApi / @TypedGoRoute
+make l10n    # sau khi sửa .arb
+make check   # kiểm format (chạy dart format lib test trước) + analyze --fatal-infos + test; phải xanh trước khi commit
 ```
+
+- Không sửa tay file sinh (`*.g.dart`, `*.freezed.dart`, `lib/resources/generated/**`). `build_runner` 2.16 đã bỏ `--delete-conflicting-outputs`.
+- Thêm/gỡ dependency bằng `flutter pub add/remove` (`pubspec.lock` được commit), không sửa tay `pubspec.yaml`.
+- CI (`.github/workflows/ci.yml`; push lên `main` và mọi PR): `make init`, `dart format lib test`, **fail nếu working tree đổi**, rồi `make check`. Trước khi commit: `make gen`, `make l10n`, `dart format lib test`.
 
 ### Môi trường
 
-Chạy trong VS Code: **Run and Debug** → chọn cấu hình (`.vscode/launch.json`). Dòng lệnh:
-
-```bash
-flutter run --flavor dev --dart-define-from-file=dart_defines/develop.json   # Android: bắt buộc --flavor
-flutter run --dart-define-from-file=dart_defines/develop.json                # iOS, web
-flutter build appbundle --flavor prod --dart-define-from-file=dart_defines/production.json
-flutter build ipa --dart-define-from-file=dart_defines/production.json
-```
-
-| Môi trường | File define | `ENV` | Android flavor (applicationId, tên app) |
-|---|---|---|---|
-| dev | `dart_defines/develop.json` | `development` | `dev` (`….dev`, "… Dev") |
-| stg | `dart_defines/stage.json` | `staging` | `stage` (`….stg`, "… Stg") |
-| prod | `dart_defines/production.json` | `production` | `prod` (applicationId gốc) |
-
-- `ENV` → `AppFlavorValue.fromEnv` → base URL trong `ApiConstants`. Không truyền define → `development`; giá trị lạ → lỗi ngay khi mở app.
-- Android có `productFlavors` (`android/app/build.gradle.kts`) để cài song song 3 bản; iOS **không** có flavor (một bundle id cho mọi môi trường).
-- Thêm môi trường: file JSON mới + case trong `fromEnv` + base URL + flavor Android + 2 cấu hình trong `launch.json`. `test/platform_config_test.dart` kiểm tra các chỗ này khớp nhau.
-- File trong `dart_defines/` được commit → **không** chứa bí mật (key bí mật đưa qua biến môi trường của CI).
-
-- CI (`.github/workflows/ci.yml`, mỗi push/PR): sinh lại code + l10n, `dart format lib test`, **fail nếu working tree đổi** (quên commit file sinh hoặc chưa format), rồi `dart analyze --fatal-infos` + `flutter test`. Trước khi commit: `make gen`, `make l10n`, `dart format lib test`.
-- `pubspec.lock` và `Podfile.lock` **được commit** (build lặp lại được, CI không đổi phiên bản ngẫu nhiên).
-
-- Không sửa tay file sinh tự động: `*.g.dart`, `*.freezed.dart`, `lib/resources/generated/**`.
-- `build_runner` 2.16 đã bỏ cờ `--delete-conflicting-outputs`.
+Lệnh `flutter run`/`build`, bảng dev/stg/prod: `README.md` § Chạy và thử deep link (Android bắt buộc `--flavor`). `ENV` trong `dart_defines/<env>.json` → `AppFlavor.fromEnv` → base URL; thiếu define ở **release**, giá trị lạ, hoặc `--flavor` khác cặp với `ENV` → lỗi ngay khi mở (chặn bản production trỏ server dev + đăng nhập giả; doc `AppFlavor.fromEnv`). Thêm môi trường: file JSON + enum `AppFlavor` + flavor trong `android/app/build.gradle.kts` + 2 cấu hình `.vscode/launch.json` (`test/platform_config_test.dart` canh). `dart_defines/` được commit → không chứa bí mật.
 
 ## Cấu trúc thư mục
 
 ```
 lib/
-├── main.dart                  # Bắt lỗi toàn cục, chọn ENV (dart_defines/*.json), Dependence → runApp
-├── app.dart                   # MaterialApp.router: routerProvider, localeProvider, themeProvider
-├── app_router.dart            # Toàn bộ route (typed), deep link, guard — composition root, biết mọi page
-├── core/                      # Hạ tầng base — KHÔNG biết feature nào, hiếm khi sửa
-│   ├── base/                  # base_page (BasePage/BasePageState + FutureEx), base_view_model (BaseViewModel + ViewModelProvider + viewModel()/listen())
-│   ├── config/                # app_flavor — môi trường dev/stg/prod
-│   ├── di/                    # dependence — composition root: Dio, storage, Repository → ProviderContainer
-│   ├── lifecycle/             # refresh_service, visibility_wrapper — page hiện/ẩn, làm mới khi quay lại
-│   ├── settings/              # locale_support, theme_support — state toàn app: localeProvider, themeProvider
-│   ├── widgets/
-│   │   ├── dialog/            # BaseDialog, DialogPlatform
-│   │   └── loading/           # LoadingWrapper, ProgressIndicatorPlatform
-│   └── index.dart             # Barrel export
-├── data/                      # M — Model layer
-│   ├── models/
-│   │   ├── <domain>/          # DTO theo domain, trùng tên repository: auth/ ↔ repositories/auth/
-│   │   └── common/            # (tạo khi cần) DTO dùng chung, vd. envelope của backend
-│   ├── repositories/
-│   │   ├── <domain>/          # <domain>_repository.dart (+ bản demo/fake của domain đó)
-│   │   └── repository.dart    # `Repository` gom tất cả (repository.auth…)
-│   ├── services/
-│   │   ├── api/               # ApiConstants, DioClient (retrofit)
-│   │   ├── interceptors/      # DioInterceptor (token/refresh), LoggerInterceptor
-│   │   ├── storage/           # SecureStorage, SharePreference, LocalStorageKey
-│   │   └── services.dart      # `Services` gom service cho repository
-│   └── index.dart
-├── view/                      # V + VM — UI layer
-│   ├── entities/              # Value object cho form (freezed): valid + errorText()
-│   ├── widgets/               # (tạo khi cần) widget dùng chung từ 2 feature trở lên
-│   └── features/<feature>/
-│       ├── <feature>_page.dart        # View
-│       ├── <feature>_view_model.dart  # ViewModel
-│       ├── <feature>_state.dart       # State (freezed) — bỏ qua nếu state là kiểu đơn giản
-│       └── widgets/                   # Widget chỉ dùng trong feature này
-├── resources/                 # Màu (context.colors), ARB, file generated (S, Assets)
-└── utils/                     # Không phụ thuộc core/
-    ├── constants/             # regex_constants
-    ├── error/                 # error_helper (lỗi → thông báo), error_reporter (lỗi không bắt được)
-    ├── extensions/            # extension (part library)
-    ├── logger/                # logger_helper
-    └── network/               # network_helper (kiểm tra mạng)
-test/                          # Mirror cấu trúc lib/; fake dùng chung ở test/helpers/fakes.dart
+├── main.dart · app.dart · app_router.dart   # composition root
+├── core/        # hạ tầng base, không biết feature: base/ (BasePage, BaseViewModel) · config/ di/ (AppFlavor, Dependence)
+│                #   · settings/ (localeProvider, themeProvider) · widgets/<loại>/ (dialog/, loading/)
+├── data/        # models/<domain>/ (DTO `<tên>_model.dart`; domain trùng repositories/, dùng chung → common/)
+│                #   · repositories/<domain>/ + repository.dart (`Repository` gom tất cả)
+│                #   · services/ api/ (ApiConstants, DioClient) auth/ (AuthSession) interceptors/ storage/ + services.dart (`Services`)
+├── view/        # entities/ (`<tên>_entity.dart`) · widgets/ (dùng ở ≥ 2 feature)
+│                #   · features/<feature>/ (<feature>_page, _view_model, _state + widgets/ riêng)
+├── resources/   # màu (context.colors), theme (appTheme), ARB, file sinh (S, Assets)
+└── utils/       # error/ (ErrorHelper, reportError) · logger/
+test/            # mirror lib/; fake dùng chung helpers/fakes.dart; bảng file: test/README.md
 ```
 
-**Đặt file ở đâu**
+Mỗi thư mục con chỉ chứa file cùng chức năng; chức năng mới chưa có chỗ → thư mục con mới (tên chung: `api/`, `storage/`…) và ghi vào cây trên. Không tạo barrel riêng — export qua `core/index.dart`, `data/index.dart`, `utils/index.dart`. Trong feature không tạo `view_model/`, `components/`.
 
-| Thứ cần thêm | Vị trí |
-|---|---|
-| DTO request/response | `data/models/<domain>/<tên>_model.dart` (dùng chung → `models/common/`) |
-| Endpoint | hằng trong `ApiConstants` + method trong `DioClient` |
-| Logic gọi API / lưu trữ | `data/repositories/<domain>/<domain>_repository.dart` |
-| Màn hình | `view/features/<feature>/` (page + view_model + state) |
-| Widget của 1 feature | `view/features/<feature>/widgets/` |
-| Widget dùng ở ≥ 2 feature | `view/widgets/` |
-| Widget/hạ tầng cho mọi page | `core/widgets/<loại>/` (`dialog/`, `loading/`…) |
-| Interceptor Dio | `data/services/interceptors/` |
-| Lưu trữ cục bộ (key, storage) | `data/services/storage/` |
-| Validate input form | `view/entities/<tên>_entity.dart` |
-| Route, guard đăng nhập | `lib/app_router.dart` |
-| Scheme deep link | `android/app/src/main/AndroidManifest.xml` (intent-filter) + `ios/Runner/Info.plist` (`CFBundleURLTypes`) |
-| State toàn app (ngôn ngữ, theme…) | `core/settings/` (Notifier global) |
+## Quy tắc phụ thuộc
 
-**Mỗi thư mục chỉ chứa file cùng chức năng**: trong `core/`, `data/` và `utils/`, file mới vào thư mục con đúng chức năng ở trên; chức năng mới chưa có chỗ → tạo thư mục con mới (tên số ít/chung: `api/`, `storage/`…) và ghi vào cây thư mục này. `models/` và `repositories/` chia theo domain. Thư mục con chỉ để nhóm, không tạo barrel riêng — export vẫn qua `core/index.dart`, `data/index.dart`, `utils/index.dart`. `view/` giữ nguyên: `entities/` theo chức năng, `features/<feature>/` theo màn (trong feature không tạo `view_model/`, `components/`).
-
-## Quy tắc phụ thuộc giữa các thư mục
-
-```
-main.dart / app.dart / app_router.dart   ← composition root, được import mọi thứ
-view/ ──▶ core/ ──▶ data/ ──▶ utils/ ──▶ resources/
-```
-
-- `resources/` không import layer nào. `utils/` chỉ import `resources/`.
-- `data/` (Model) chỉ import `utils/` — không biết UI, page hay ViewModel.
-- `core/` import `data/`, `utils/`, `resources/`; **không** import `view/` hay `app_router.dart`.
-- `view/`: page & widget import `core/`, `resources/`, `utils/`, `app_router.dart`; **không import `data/`**. Chỉ ViewModel (và test) import `data/`.
-- Feature **không** import feature khác — phần dùng chung đưa lên `view/widgets/` hoặc `view/entities/`.
+Máy kiểm: `test/architecture_test.dart` (thông báo lỗi nói cách sửa). Composition root import mọi thứ; còn lại `view/ → core/ → data/ → utils/ → resources/`; trong `view/` chỉ ViewModel và State import `data/`; feature không import feature khác (dùng chung → `view/widgets/`, `view/entities/`).
 
 ## Quy tắc MVVM
 
-Luồng một chiều: **View → ViewModel → Repository → Service**.
+Luồng một chiều **View → ViewModel → Repository → Service**.
 
 ### View (`*_page.dart`, `widgets/`)
-- Màn hình kế thừa `BasePage` + `BasePageState<Page, VM>`; khai báo provider **private top-level** trong file page và trả về qua `provider`:
-  ```dart
-  final _provider = NotifierProvider.autoDispose<LoginViewModel, LoginState>(LoginViewModel.new);
-
-  class _LoginPageState extends BasePageState<LoginPage, LoginViewModel> {
-    @override
-    ViewModelProvider<LoginViewModel, LoginState> get provider => _provider;
-  }
-  ```
-  Base tự cung cấp `viewModel` và giữ ViewModel sống suốt vòng đời page (kể cả khi không widget nào watch).
-- `resizeToAvoidBottomInset` mặc định `true` như Flutter (bàn phím không che ô nhập). Cần biết app vào nền/quay lại: dùng `AppLifecycleListener` của Flutter.
-- Override `buildBody` (+ `buildAppBar`); **không** override `build`/`initState`/`dispose` → dùng `onInitState`, `onStateCreated`, `onAppearedPage`, `onDisappearedPage`, `onRefreshPage`, `onDispose`. Tuỳ biến qua getter: `backgroundColor`, `hasUseSafeArea`, `tapOutsideHideKeyBoard`, `resizeToAvoidBottomInset`, `onPopWithResult`; đổi UI lỗi bằng cách override `handleError`.
-- Đọc state: `_provider.listen(ref, (s) => s.field)` (= watch + select, chỉ rebuild khi field đổi). Gọi hành động: `viewModel.xxx()`.
-- Widget con nhận `ViewModelProvider<VM, State>` qua constructor và tự bọc `Consumer` phần cần rebuild.
-- Tác vụ async — `subscribeHandleError` **luôn đứng cuối** (trả `Future<T?>`, `null` khi lỗi):
-  ```dart
-  viewModel.onPressLogin()
-      .subscribeLoadingFullScreen(this)                 // overlay tới khi MỌI future đã subscribe xong (kể cả khi một cái lỗi)
-      .subscribeOnSuccess(this, success: (res) { ... }) // tuỳ chọn; chỉ chạy khi page còn mounted
-      .subscribeHandleError(this);                      // dialog lỗi (1 dialog dù nhiều lỗi); lỗi không phải API → reportError
-  ```
-- Muốn page tự `onRefreshPage` khi quay lại: `RefreshService.addPage(HomePage)`.
-- Dialog: `DialogPlatform(content: ..., type: TypeDialog.confirm).show(context)` → `ActionDialog`. Dialog riêng: kế thừa `BaseDialog<R>`, override `build` (được bọc trong `Dialog` Material), đóng bằng `dismiss(result: ...)`.
-- Text từ `S.current.xxx` (widget tách riêng dạng `const` dùng `S.of(context)` để tự đổi theo ngôn ngữ); màu `context.colors.xxx`; ảnh `Assets.xxx`. Không hard-code string/màu. View không gọi repository, không validate.
+- Page kế thừa `BasePage` + `BasePageState<Page, VM>`; provider `NotifierProvider.autoDispose` **private top-level** (`_provider`) trong file page, trả qua getter `provider` (mẫu `lib/view/features/login/login_page.dart`); base cấp `viewModel`, giữ VM sống suốt đời page.
+- Override `buildBody` (+ `buildAppBar`); `build`/`initState`/`dispose` là `@nonVirtual`. Hook rỗng, không cần `super`: `onInitState()`, `onStateCreated(BuildContext context)`, `onAppearedPage()`, `onDisappearedPage()` (theo `TickerMode`: màn đục che xong / tab ẩn của `StatefulShellRoute.indexedStack`, `CupertinoTabScaffold`; dialog không tính), `onDispose()`; getter tuỳ biến, `handleError`: doc của `BasePageState`.
+  - **Tải dữ liệu khi mở màn trong `onStateCreated`** (sau frame đầu) — đổi state provider trong `onInitState` Riverpod báo lỗi (chỉ ở debug).
+  - Tài nguyên của VM (timer, stream) dọn bằng `ref.onDispose` trong VM; `onDispose` của page **không** dùng `viewModel`/`ref` (`StateError`, cả release).
+- Đọc state: `_provider.listen(ref, (s) => s.field)` (watch + select). Hành động: `viewModel.xxx()`. Widget con nhận `ViewModelProvider<VM, State>` qua constructor, tự bọc `Consumer`.
+- Async: `run(viewModel.x(), loading: true, onSuccess: (v) { … }, onError: (e) { … })` (trả `null` khi lỗi; không `onError` → một dialog lỗi); hành vi (overlay, một dialog, `reportError`, request huỷ): doc của `BasePageState.run`.
+- **Màn danh sách** (phân trang, loading cục bộ, lỗi không mở dialog): `docs/patterns/paginated-list.md`.
+- Làm mới khi quay lại: kết quả `push` (`if (await const XRoute().push<bool>(context) == true) viewModel.reload();`); dữ liệu dùng chung nhiều màn → provider dùng chung, VM sửa xong `ref.invalidate(xProvider)`.
+- Dialog: `showAppDialog(context, message: …, type: TypeDialog.confirm)` → `ActionDialog` (chạm ngoài / back → `cancel`); dialog tự thiết kế (nội dung widget, form…) → `showDialog` / `showAdaptiveDialog` của Flutter.
+- Text `S.current.xxx` (widget `const` tách riêng dùng `S.of(context)`), màu `context.colors.xxx`, ảnh `Assets.xxx` — không hard-code. View không gọi repository, không validate.
 
 ### ViewModel (`*_view_model.dart`)
-- Kế thừa `BaseViewModel<State>` (là `Notifier<State>`), override `State build()`.
-- Không import widget, không nhận `BuildContext`/`WidgetRef`; dùng `ref` của Notifier (vd. `ref.read(themeProvider.notifier)`).
-- Gọi data qua `repository.<domain>` (getter `@protected` của base); không gọi `DioClient`/storage trực tiếp.
-- API công khai chỉ gồm **method + `state`** (riverpod_lint `avoid_public_notifier_properties`): không có getter/field public; helper cho lớp con đánh dấu `@protected`.
-- Cập nhật bất biến `state = state.copyWith(...)`. Hàm async trả `Future` cho View gắn loading/error; ViewModel không show dialog, không điều hướng.
-- Sau `await` trong ViewModel, kiểm tra `if (!ref.mounted) return;` trước khi gán `state`: page có thể đã đóng (autoDispose) và Riverpod 3 ném lỗi khi dùng `ref` đã huỷ.
+- Kế thừa `BaseViewModel<State>`, override `build()`; không import widget, không nhận `BuildContext`/`WidgetRef`. Data qua `repository.<domain>`, không gọi `DioClient`/storage trực tiếp.
+- API công khai chỉ gồm method + `state` (riverpod_lint `avoid_public_notifier_properties`); helper cho lớp con: `@protected`.
+- `state = state.copyWith(...)`. Hàm async trả `Future` cho View gắn loading/lỗi; VM không mở dialog, không điều hướng.
+- Sau `await`: `if (!ref.mounted) return;` trước khi gán `state` (page có thể đã đóng — Riverpod 3 ném lỗi).
 
 ### State & Entity
-- State: `@freezed sealed class`, có factory `initial()`.
-- Validate field trong entity ở `view/entities/` (`valid`, `errorText()`).
+- State: `@freezed sealed class` có factory `initial()` (bỏ nếu state đơn giản). Validate field trong entity ở `view/entities/` (value object freezed: `valid`, `errorText()`); giá trị được kiểm cũng là giá trị gửi đi (email `trim` trong `create`, mật khẩu không `trim`).
+- State được chứa DTO (vd. `List<ItemModel>`); page đọc field qua state, widget con nhận field hoặc `ViewModelProvider` — không nhận DTO qua constructor.
 
 ### Model (`data/`)
 - DTO: `@JsonSerializable()`, mọi field có `@JsonKey(name: ...)`, có `fromJson`/`toJson`.
-- Repository mới: tạo `repositories/<domain>/<domain>_repository.dart`, thêm field vào `Repository`, export trong `data/index.dart`.
-- Dependency được tạo một chỗ trong `Dependence.initDependence` (override `repositoryProvider`). **Không có biến toàn cục**: widget đọc qua `ref`, router qua `routerProvider`, test override provider như app thật.
-- HTTP: thành công = mọi status 2xx; lỗi được chuẩn hoá (timeout → `connectionTimeout`, mất mạng → `connectionError`).
-- Thông báo lỗi (`ErrorHelper`): 4xx → `msg` (hoặc `error`) dạng chuỗi trong body của server; 5xx → `server_error`; timeout/mất mạng → message tương ứng; lỗi không phải API → `unknown_error`. **Không bao giờ hiện `toString()`** cho người dùng. Đổi tên khoá theo backend trong `ErrorHelper._serverMessage`.
-- Không ép `Content-Type`: Dio tự suy (JSON cho map, multipart cho `FormData`) và giữ content type khai báo riêng (vd. `@FormUrlEncoded`). Kiểm tra mạng (DNS) chỉ chạy khi request lỗi **không có response**, không chạy trước mỗi request.
+- Dependency tạo một chỗ trong `Dependence.initDependence` (override `repositoryProvider`). **Không biến toàn cục**: widget đọc qua `ref`, router qua `routerProvider`, test override provider như app thật.
+- Thông báo lỗi chỉ qua `ErrorHelper.getError` (khoá thông báo của backend: `_serverMessage`) — **không bao giờ hiện `toString()`**. Header, content type, mất mạng, timeout: doc của `DioInterceptor`, `Dependence` — sau `receiveTimeout` không tự gửi lại POST (server có thể đã nhận).
 
 ### Auth & token
-- `AuthRepository.login` lưu access/refresh token vào `SecureStorage`; `AuthRepository.logout()` xoá token.
-- **Môi trường `development` đăng nhập giả** (`DemoAuthRepository`, bật bằng `demoLogin` trong `Dependence`): email hợp lệ bất kỳ + mật khẩu ≥ 8 ký tự, không gọi API — để thử guard/deep link/đăng xuất khi API dev chưa có login. stg/prod luôn gọi API thật. Có API login cho dev → đặt `demoLogin: false` và xoá `DemoAuthRepository`.
-- `DioInterceptor` gắn `Bearer` cho mọi path không nằm trong `ApiConstants.nonAuthenticatedPaths`. Gặp 401: **một** lần refresh dùng chung `Completer` cho mọi request đang lỗi, rồi retry mỗi request một lần (body `FormData` được clone). Đăng xuất trong lúc refresh đang chạy → token mới **không** được lưu.
-- **Khi nào kết thúc phiên** (chỉ những trường hợp này): refresh bị server **từ chối dứt khoát** (400/401/403 — refresh token hết hạn/bị thu hồi, vd. server yêu cầu đăng nhập lại; `_isRefreshRejected`), không còn refresh token, server trả `forceLogout` (đọc thẳng `body['forceLogout'] == true`), hoặc người dùng bấm Đăng xuất. **Giữ phiên** khi refresh lỗi do mất mạng / timeout / 5xx (request báo đúng lỗi đó, lần gọi sau refresh lại) và khi request **vẫn 401 sau khi đã refresh thành công** (chỉ báo lỗi của endpoint đó, vd. sai mật khẩu cũ).
-- Access token được cache trong `SecureStorage` (không đọc Keychain/Keystore ở mỗi request). Đọc storage lỗi → `isLoggedIn` trả `false` (về Login) thay vì làm router lặp.
-- **Hết phiên → về Login tự động**: mọi lần xoá token (`SecureStorage.clearTokens`) phát `AuthRepository.sessionEnded` → GoRouter (`refreshListenable`) chạy lại guard → màn cần đăng nhập chuyển sang Login. ViewModel/interceptor **không tự điều hướng** khi logout.
-- Mở app: route `/` chỉ có `redirect` — có token → Home, chưa có → Login (redirect bất đồng bộ: có thể thấy một khung hình trống rất ngắn).
-- Bảo mật lưu trữ: Android `allowBackup="false"` (khoá của `flutter_secure_storage` không khôi phục được từ backup). Lần chạy đầu của mỗi lần cài, `Dependence` xoá token còn sót (iOS Keychain giữ token sau khi gỡ app) — cờ `LocalStorageKey.installed` trong SharedPreferences.
-- Interceptor kế thừa `Interceptor`, **không** dùng `QueuedInterceptorsWrapper` (deadlock khi retry).
+Cơ chế: doc của `AuthSession` (một chỗ giữ token, phiên của mỗi request, refresh dùng chung, thứ tự xoá → báo `ended`), `DioInterceptor` (origin nhận token, 401 → refresh → gửi lại), `SecureStorage` (ghi/xoá theo thứ tự), `Dependence`.
+- Mọi kiểu đăng nhập (mật khẩu, OTP, social, đăng ký xong tự đăng nhập) kết thúc bằng `AuthRepository.startSession`; endpoint không cần token → `ApiConstants.nonAuthenticatedPaths`.
+- **`development` đăng nhập giả** (`DemoAuthRepository`): email hợp lệ + mật khẩu ≥ 8 ký tự, không gọi API.
+- **Kết thúc phiên, chỉ khi**: refresh bị server từ chối (`AuthSession.isRefreshRejected`) hoặc hỏng vì lỗi không phải mạng/server; server trả `forceLogout`; người dùng bấm Đăng xuất. Mất mạng / timeout / 5xx khi refresh, hay 401 sau khi refresh thành công → **giữ phiên**.
+- Hết phiên → router tự về Login; VM/interceptor không tự điều hướng. Mở app: có token → Home, chưa → Login.
 
 ### Điều hướng & deep link
-- Route typed trong `lib/app_router.dart`; app đọc `routerProvider`, test tạo router mới bằng `createAppRouter()`.
-- Điều hướng sau thành công: trong `subscribeOnSuccess` → `XRoute().go(context)` (`go` thay stack, `push` chồng lên).
-- Deep link: `lubaseriverpod://app/<path>` (vd. `lubaseriverpod://app/home`). Flutter bật deep link mặc định và chuyển **nguyên URI** xuống; go_router chỉ khớp **path** → không cần code Dart đọc URL, nhưng route phải nằm ở path (`lubaseriverpod://home` có `home` là host → mở `/`).
-- Route cần đăng nhập: override `redirect` của `GoRouteData`, đọc qua repository `ProviderScope.containerOf(context, listen: false).read(repositoryProvider).auth.isLoggedIn()` và trả `const LoginRoute().location` khi chưa có token (mẫu: `HomeRoute`). Áp dụng cho cả deep link.
-- Guard chuyển sang Login kèm đích: `LoginRoute(from: '/home/detail?id=42')`. Đăng nhập xong `LoginPage` đi tiếp tới `from` (chỉ nhận path trong app, bắt đầu bằng `/`; giá trị khác → Home).
-- Location không tồn tại → `onException` đưa về `/` (chọn Home/Login theo token).
-- `/login` là route cấp cao nhất (không lồng dưới `/`, nếu không redirect của `/` sẽ chạy cả cho `/login` và lặp).
-- **Param**: field của `GoRouteData` không nằm trong path → query param (`lubaseriverpod://app/home/detail?id=42`; tên camelCase thành kebab-case: `userId` → `user-id`); khai báo `:id` trong path → path param. Code đọc param do go_router_builder sinh (`app_router.g.dart`, đã decode URL) → `make gen` sau khi thêm field.
-- Param đi theo luồng **Route → Page (constructor) → ViewModel** bằng provider family: `NotifierProvider.autoDispose.family<VM, State, Arg>(VM.new)`, page trả `provider => _provider(widget.id)`, ViewModel nhận arg qua constructor (mẫu: `lib/view/features/detail/`). Tải dữ liệu theo param đặt trong ViewModel.
-- Param từ deep link là **input không tin cậy**: parse/kiểm tra (`int.tryParse`, độ dài…) trước khi dùng gọi API; chỉ hiển thị bằng `Text` thì an toàn.
-- Route con (khai báo trong `routes:` của route cha) kế thừa guard của cha và back về cha.
-- Thử trên máy: `adb shell am start -a android.intent.action.VIEW -d "lubaseriverpod://app/home"` · `xcrun simctl openurl booted "lubaseriverpod://app/home"`.
-- Test: cold start `tester.binding.platformDispatcher.defaultRouteNameTestValue = '<link>'`; app đang chạy: gửi `pushRouteInformation` qua kênh `flutter/navigation` (mẫu: `test/app_router_test.dart`).
+Cơ chế (guard, `from`, khớp path của deep link, location lạ → `/`): doc trong `lib/app_router.dart`.
+- Sau thành công: trong `onSuccess` của `run` → `XRoute().go(context)`. Màn mở từ màn khác: route con + `go` (back về cha); `push` chỉ khi cần kết quả trả về (URL vẫn của màn dưới: hết phiên thì đăng nhập lại về màn dưới). Test tạo router bằng `createAppRouter()`.
+- **Mọi route cần đăng nhập**, kể cả route thêm sau: chưa có token → Login, đăng nhập xong đi tiếp tới màn định mở (kể cả sau khi hết phiên). Màn công khai → `const XRoute().location` vào `_publicPaths`. Còn token mà mở Login → Home.
+- Deep link `lubaseriverpod://app/<path>` chạy sẵn cho mọi route (link mẫu: `README.md` § Chạy và thử deep link).
+- **Param**: field không có trong path → query (`userId` → `user-id`); `:id` → path param; `make gen`. `int?` sai → `null`; `int` sai/thiếu → về `/` qua `onException`. Đi Route → Page (constructor) → ViewModel bằng `NotifierProvider.autoDispose.family` (mẫu `lib/view/features/detail/`). Param từ deep link là **input không tin cậy**: khai báo đúng kiểu, tự kiểm phần nghiệp vụ (độ dài, phạm vi) trước khi gọi API; hiển thị bằng `Text` thì an toàn.
+- Mở màn từ ngoài cây widget (push notification): sau `runApp` trong `main.dart`, `container.read(routerProvider).go(location)` — `location` phải qua `isInAppLocation`; guard và `from` tự áp dụng.
 
 ### Logging
-- Dùng `LoggerHelper` (chỉ chạy ở debug, `kDebugMode`); request/response Dio log qua `LoggerInterceptor` — **chỉ gắn ở debug** (nó chuyển cả body thành chuỗi trên UI isolate) và không in body của endpoint đăng nhập/refresh (mật khẩu, token). Không dùng `print` hay `LogInterceptor` của Dio.
-- Lỗi không bắt được (framework: `FlutterError.onError`, async: `PlatformDispatcher.onError`, gắn trong `main.dart`) đi về **một chỗ**: `reportError` (`lib/utils/error/error_reporter.dart`) — nơi gắn Crashlytics/Sentry khi dự án chọn.
+- `LoggerHelper` chỉ chạy ở debug. `LoggerInterceptor` (debug) in method, URL (bỏ query, userinfo), status, thời gian — **không** body, header, query, `err.message` (path vẫn in: không đặt bí mật trong path); xem body: Flutter DevTools → Network (debug/profile). Không dùng `print` hay `LogInterceptor` của Dio.
+- Lỗi không bắt được về `reportError` (`lib/utils/error/error_reporter.dart`) — nơi gắn Crashlytics/Sentry.
 
 ## Thêm một feature (checklist)
 
-> Làm trọn vẹn từ một yêu cầu (phân tích → code → test → review): `/feature-team <yêu cầu>`.
-
 1. `data/models/<domain>/` — DTO → `make gen`.
-2. `ApiConstants` + `DioClient` + `repositories/<domain>/<domain>_repository.dart` (+ đăng ký trong `Repository`).
+2. `ApiConstants` + `DioClient` + `repositories/<domain>/<domain>_repository.dart` (+ field trong `Repository`, export `data/index.dart`).
 3. `view/features/<feature>/<feature>_state.dart` + `<feature>_view_model.dart`.
 4. `<feature>_page.dart` kế thừa `BasePage`, override `provider`.
-5. Route trong `lib/app_router.dart`: `class XRoute extends GoRouteData with $XRoute` (+ path trong `RouterPath`) → `make gen`. Điều hướng bằng `XRoute().push(context)` / `.go(context)`. Màn cần đăng nhập → override `redirect` như `HomeRoute`; mở được bằng deep link sẵn (không cần cấu hình thêm).
-6. String vào **cả** `intl_en.arb` và `intl_vi.arb` → `make l10n`.
-7. Test (xem mục Test) → `dart analyze` + `flutter test` sạch.
+5. Route: `class XRoute extends GoRouteData with $XRoute`, path ghi một lần trong `@TypedGoRoute(path: …)` (nơi khác → `const XRoute().location`) → `make gen`; § Điều hướng & deep link.
+6. String vào **mọi** `intl_*.arb` → `make l10n`.
+7. Test (mục Test) → `make check` xanh.
 
 ## Test
 
-Test của base là "hợp đồng" của base — **sửa `core/`, `utils/`, `data/services/`, `view/entities/` thì chạy `flutter test` và cập nhật test tương ứng**. Feature `login` là mẫu tham chiếu, copy pattern từ đó.
-
-| Phần | File test |
-|---|---|
-| `BaseViewModel`, `viewModel()`/`listen()`, `LoadingWrapperViewModel` | `test/core/base/base_view_model_test.dart` |
-| `BasePage` (lifecycle, giữ VM sống, loading, dialog lỗi, refresh, đổi ngôn ngữ, dispose an toàn) + `FutureEx` | `test/core/base/base_page_test.dart` |
-| `localeProvider`, `themeProvider` | `test/core/settings/app_settings_test.dart` |
-| `RefreshService` | `test/core/lifecycle/refresh_service_test.dart` |
-| `DialogPlatform` / `BaseDialog` | `test/core/widgets/dialog/dialog_platform_test.dart` |
-| `DioInterceptor` (token, refresh 401 dùng chung, retry, force logout, 2xx, content type, kiểm tra mạng chỉ khi lỗi, body 401 lạ, storage lỗi, retry `FormData`, đăng xuất giữa lúc refresh) | `test/data/services/interceptors/dio_interceptor_test.dart` |
-| `AuthRepository` (lưu token, `isLoggedIn`, storage lỗi, `logout` + `sessionEnded`), `DemoAuthRepository` (không gọi API) | `test/data/repositories/auth/auth_repository_test.dart` |
-| `App` (router, bản dịch, theme như `main.dart` chạy) | `test/app_test.dart` |
-| Cấu hình native (INTERNET, `allowBackup`, scheme deep link) + `launch.json` ↔ `dart_defines` ↔ `ENV` ↔ flavor Android | `test/platform_config_test.dart` |
-| `Dependence` (dọn token sau khi cài lại, login giả chỉ ở development), `AppFlavorValue.fromEnv` | `test/core/di/dependence_test.dart`, `test/core/config/app_flavor_test.dart` |
-| Entities | `test/view/entities/entities_test.dart` |
-| `ErrorHelper` | `test/utils/error/error_helper_test.dart` |
-| Extensions | `test/utils/extensions/string_ex_test.dart` |
-| Router: màn đầu theo token, deep link (cold/warm), param, guard, hết phiên/đăng xuất → Login, location lạ, Home → Detail | `test/app_router_test.dart` |
-| Feature mẫu: ViewModel / Page (điều hướng qua router thật) | `test/view/features/login/login_view_model_test.dart`, `login_page_test.dart` |
-
-Pattern:
-- **Fake dùng chung**: `FakeRepository`, `FakeAuthRepository` (đặt `loggedIn`, `onLogin`, đọc `requests`), `BrokenSecureStorage` trong `test/helpers/fakes.dart` — repository có thêm hàm thì sửa fake **một chỗ**.
-- **ViewModel**: `ProviderContainer.test(overrides: [repositoryProvider.overrideWithValue(FakeRepository(auth: ...))])`; giữ provider autoDispose sống bằng `container.listen(provider, (_, _) {})`.
-- **Page**: `ProviderScope(overrides: [...], child: MaterialApp.router(routerConfig: createAppRouter()))` (hoặc `MaterialApp(home: XPage())` nếu không điều hướng); `setUpAll`: `S.load(const Locale('en'))` + `VisibilityDetectorController.instance.updateInterval = Duration.zero`; `tester.ensureVisible` trước khi tap. Lỗi API trong test: ném `DioException` thật (vd. 401 kèm `{'msg': …}`), không ném `Exception('…')`.
-- **Repository**: fake `DioClient` (`implements DioClient` + `noSuchMethod`), `SharedPreferences.setMockInitialValues({})`, `FlutterSecureStorage.setMockInitialValues({})`.
-- **Network**: fake `HttpClientAdapter` (xem `dio_interceptor_test.dart`) — không gọi mạng thật.
-- Sửa bug: viết test tái hiện (đỏ) trước, rồi mới sửa. Không sửa/xoá test để "xanh" khi hành vi base đổi ngoài ý muốn.
+Bảng file test, mẫu từng mức: `test/README.md`.
+- Test của base là hợp đồng: sửa `core/`, `utils/`, `data/services/`, `view/entities/` → cập nhật test tương ứng.
+- ViewModel luôn có test (state ban đầu, mỗi public method, lỗi repository); Page khi có UI logic; Repository/DTO/Network khi có logic. Lỗi API: ném `DioException` thật.
+- Luồng nhiều bước / race: đi qua đúng hàm người dùng kích hoạt (vd. `AuthRepository.login`), không ghi thẳng storage/state.
+- Không mạng thật, không chờ thời gian thật (fake / `Completer`); tên test mô tả hành vi; mỗi test độc lập; fake dùng chung sửa một chỗ (`test/helpers/fakes.dart`).
+- Test canh quy tắc ghi `reason:` nói **cách sửa** — người đọc lỗi tiếp theo thường là agent.
 
 ## Quy ước code
 
-- File `snake_case.dart`; class `PascalCase`; hậu tố: `Page`, `ViewModel`, `State`, `Entity`, `Model`, `Repository`.
-- Import nội bộ bằng đường dẫn tương đối, ưu tiên barrel (`core/index.dart`, `data/index.dart`, `utils/index.dart`); thêm file vào `core/`, `data/`, `utils/` → thêm export vào `index.dart`.
-- Không đặt top-level function/provider trùng tên getter của `BaseViewModel` (`repository`): tên import che getter kế thừa.
-- Comment chỉ giải thích *tại sao*; doc công khai song ngữ Anh–Việt như code hiện có. Đường tắt có chủ đích: `// shortcut: <giới hạn>, <khi nào nâng cấp>`.
+- File `snake_case.dart`, class `PascalCase`; hậu tố `Page`, `ViewModel`, `State`, `Entity`, `Model`, `Repository`.
+- Import nội bộ tương đối, ưu tiên barrel; thêm file vào `core/`, `data/`, `utils/` → thêm export.
+- Không đặt top-level function/provider tên `repository` (che getter của `BaseViewModel`).
+- Comment chỉ giải thích *tại sao*; doc công khai song ngữ Anh–Việt.
 
 ## Giới hạn đã biết
 
-- API mock của dev chưa có login → development đăng nhập giả (`// shortcut:` trong `dependence.dart` và `demo_auth_repository.dart`); token giả bị API thật từ chối.
-- Lỗi ở bản release mới chỉ ghi log thiết bị (`// shortcut:` trong `error_reporter.dart`) — chưa gắn dịch vụ báo crash.
-- Dọn token theo cờ cài đặt: bản đầu tiên có cơ chế này sẽ đăng xuất **một lần** người dùng đang dùng bản cũ (chưa có cờ).
-- API refresh `POST /auth/refresh` (`{refresh_token}` → `{access_token, refresh_token}`) là giả định — xác nhận với backend.
-- `DialogPlatform`: Material trên Android/web, Cupertino trên các nền tảng còn lại.
-- Guard đăng nhập chỉ kiểm tra **có** token (không kiểm tra hạn — hết hạn thì refresh khi gọi API). Deep link mới cấu hình cho Android/iOS (web dùng URL sẵn); chưa có https App Links/Universal Links.
-- Header `Accept-Language` cố định `'vi'` (`DioInterceptor`); ngôn ngữ người dùng chọn không được lưu (mở lại app về mặc định).
-- Ngôn ngữ mặc định `en`, chưa theo ngôn ngữ của máy.
-- 3 flavor Android dùng chung scheme deep link `lubaseriverpod`: cài song song thì hệ thống hỏi chọn app khi mở link.
+- Base URL 3 môi trường cùng một URL mock (`ApiConstants`); API refresh `POST /auth/refresh` là giả định — xác nhận với backend.
+- Dev đăng nhập giả, lỗi release chỉ ghi log thiết bị: `grep -rn "shortcut:" lib`.
+- `showAppDialog`: Material trên Android, Cupertino trên iOS/macOS (theo `Theme.of(context).platform`; thêm web → xét lại: trình duyệt trên macOS/iOS ra Cupertino).
+- `onDisappearedPage`/`onAppearedPage` không chạy khi đổi tab trong `TabBarView`/`PageView` (không đặt `TickerMode`): theo dõi `TabController`/`PageController` nếu cần.
+- Overlay loading bỏ focus của page, không trả lại khi xong (người dùng bàn phím Tab lại từ đầu).
+- Guard chỉ kiểm **có** token. Chưa có https App Links/Universal Links; 3 flavor Android chung scheme → hệ thống hỏi chọn app.
+- Ngôn ngữ mặc định `en` (`SupportLocale.defaultLocale`), chưa theo máy, không lưu lựa chọn.
+- Chỉ Android + iOS; thêm nền tảng: `flutter create --platforms=<…> --org <org> -e .` (thiếu `-e` → test mẫu đỏ).

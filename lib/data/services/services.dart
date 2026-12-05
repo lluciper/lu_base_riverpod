@@ -1,11 +1,11 @@
 import 'api/dio_client.dart';
+import 'auth/auth_session.dart';
 import 'storage/share_preference.dart';
-import 'storage/secure_storage.dart';
 
 class Services {
-  Services(this.dio, this.sharedPreference, this.secureStorage);
+  Services(this.dio, this.sharedPreference, this.session);
 
   final DioClient dio;
   final SharePreference sharedPreference;
-  final SecureStorage secureStorage;
+  final AuthSession session;
 }

@@ -11,7 +11,8 @@ init: pub_get gen l10n
 
 # Same checks as CI (minus the generated-files diff).
 check:
+	dart format --output=none --set-exit-if-changed lib test
 	dart analyze --fatal-infos
-	flutter test
+	flutter test --reporter=failures-only
 
 	

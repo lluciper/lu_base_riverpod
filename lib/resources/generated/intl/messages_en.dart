@@ -25,7 +25,6 @@ class MessageLookup extends MessageLookupByLibrary {
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "cancel_button_dialog": MessageLookupByLibrary.simpleMessage("CANCEL"),
-    "dark_mode": MessageLookupByLibrary.simpleMessage("Dark"),
     "detail_no_param": MessageLookupByLibrary.simpleMessage("No param"),
     "detail_param": m0,
     "detail_title": MessageLookupByLibrary.simpleMessage("Detail"),
@@ -44,10 +43,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "home_open_detail": MessageLookupByLibrary.simpleMessage("Open detail"),
     "home_title": MessageLookupByLibrary.simpleMessage("Home"),
-    "language": MessageLookupByLibrary.simpleMessage("Language"),
-    "language_english": MessageLookupByLibrary.simpleMessage("English"),
-    "language_vietnam": MessageLookupByLibrary.simpleMessage("Vietnamese"),
-    "light_mode": MessageLookupByLibrary.simpleMessage("Light"),
+    "loading": MessageLookupByLibrary.simpleMessage("Loading"),
     "login_button": MessageLookupByLibrary.simpleMessage("Login"),
     "logout": MessageLookupByLibrary.simpleMessage("Log out"),
     "network_error": MessageLookupByLibrary.simpleMessage(
@@ -64,7 +60,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "server_error": MessageLookupByLibrary.simpleMessage(
       "Server error. Please try again later.",
     ),
-    "theme_mode": MessageLookupByLibrary.simpleMessage("Theme mode"),
     "timeout_error": MessageLookupByLibrary.simpleMessage(
       "Request timed out. Please try again later.",
     ),

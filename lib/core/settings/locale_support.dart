@@ -9,7 +9,7 @@ final localeProvider = NotifierProvider<LocaleProvider, Locale>(
 
 class LocaleProvider extends Notifier<Locale> {
   @override
-  Locale build() => SupportLocale.en;
+  Locale build() => SupportLocale.defaultLocale;
 
   void setLocale(Locale locale) {
     if (!SupportLocale.support.contains(locale)) {
@@ -17,15 +17,15 @@ class LocaleProvider extends Notifier<Locale> {
     }
     state = locale;
   }
-
-  void clearLocale() {
-    state = SupportLocale.en;
-  }
 }
 
 class SupportLocale {
   static const Locale en = Locale('en');
   static const Locale vn = Locale('vi');
+
+  /// The language the app opens in — the one line to change for another
+  /// default (base tests compare with it). / Ngôn ngữ khi mở app.
+  static const Locale defaultLocale = en;
 
   /// The ARB files are the single source: adding `intl_xx.arb` adds a locale.
   static List<Locale> get support => S.delegate.supportedLocales;
