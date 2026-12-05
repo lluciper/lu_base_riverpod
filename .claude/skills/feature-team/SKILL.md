@@ -17,15 +17,15 @@ Luật chung, mức tối giản, "xong khi nào": `CLAUDE.md` (§ Luật làm v
 ## 0. 🧭 Chuẩn bị (người điều phối)
 
 1. Dùng `CLAUDE.md` và `PROJECT.md` đã nạp sẵn (§2–§8). `PROJECT.md` chưa thiết lập → vẫn làm, khuyên chạy `/project-setup`; quy tắc nghiệp vụ tự suy ra ghi là Giả định.
-2. Đọc lướt code liên quan đủ để căn chỉnh và chia lát: feature tương tự trong `lib/view/features/` (mẫu: `login`), repository/endpoint, entity, widget dùng lại được.
+2. **Hồ sơ feature** (`team-handoffs.md` § Hồ sơ feature theo task ID): tìm theo task ID / tên màn; có → đọc AC + Lịch sử trước khi làm. Đọc lướt code liên quan đủ để căn chỉnh và chia lát: feature tương tự trong `lib/view/features/` (mẫu: `login`), repository/endpoint, entity, widget dùng lại được.
 3. **Baseline** (`CLAUDE.md` § Xong khi). Đỏ sẵn → báo người dùng, không sửa lẫn vào việc này.
 4. **Căn chỉnh**: trong phạm vi §3 / backlog §4? mâu thuẫn §6/§7? feature mới, mở rộng, hay **đổi hành vi** (test cũ phải sửa có chủ đích)? thực chất là bug → chuyển `/bugfix-team`. Ngoài phạm vi / mâu thuẫn → `AskUserQuestion` trước khi làm.
 5. **Việc nhỏ** (luật 6) → tự làm các nút dưới, file agent làm checklist. Còn lại → giao agent.
-6. Lớn hơn ~1 màn hoặc nhiều luồng → chia **lát dọc** (model → VM → UI → test, tự chạy được); đi hết đồ thị bước 1–5 cho từng lát. `docs/specs/<feature>.md` là trạng thái chung — AC, mỗi lát `todo / đang / xong` kèm bằng chứng, câu hỏi mở; phiên mới hoặc sau khi ngữ cảnh bị rút gọn đọc file này trước rồi làm tiếp.
+6. Lớn hơn ~1 màn hoặc nhiều luồng → chia **lát dọc** (model → VM → UI → test, tự chạy được); đi hết đồ thị bước 1–5 cho từng lát. `docs/specs/<id>-<feature>.md` là trạng thái chung — AC, mỗi lát `todo / đang / xong` kèm bằng chứng, câu hỏi mở; phiên mới hoặc sau khi ngữ cảnh bị rút gọn đọc file này trước rồi làm tiếp.
 
 ## 1. 🧑‍💼 BA — Spec
 
-1. `flutter-spec-analyst` viết `docs/specs/<feature>.md` (đưa lời yêu cầu nguyên văn, đường dẫn file đính kèm, mức §7).
+1. `flutter-spec-analyst` viết `docs/specs/<id>-<feature>.md` — đã có hồ sơ thì sửa AC tại chỗ (đưa lời yêu cầu nguyên văn, đường dẫn file đính kèm, mức §7, task ID).
 2. **Phản biện spec** (mẫu 1), song song: `flutter-test-author` → kế hoạch test + câu hỏi về AC; `flutter-implementer` với `model: "opus"` → thiết kế (mẫu 2) + câu hỏi về dữ liệu/API. Cả hai chưa ghi file.
 3. Câu hỏi → `SendMessage` spec-analyst trả lời từng điểm; câu cho người dùng → gom, `AskUserQuestion`. Spec chốt khi không còn câu hỏi về hành vi — API chưa có hay AC không đo được rẻ nhất khi sửa trên spec.
 
@@ -53,7 +53,7 @@ Theo review-guide § Trong quy trình team (máy kiểm đã qua ở bước 3).
 
 ## 6. Cập nhật hồ sơ
 
-`PROJECT.md`: §4 trạng thái backlog (feature mới người dùng xác nhận → thêm dòng kèm nguồn), §6 quy tắc vừa xác nhận, §8 thuật ngữ, §9 giả định, §10 câu hỏi mở. Thêm một dòng ngắn cuối `docs/project-log.md` và một dòng vào `docs/agent-runs.md` (không cần đọc cả file).
+Hồ sơ feature: thêm một dòng `## Lịch sử` (`team-handoffs.md` § Hồ sơ feature theo task ID). `PROJECT.md`: §4 trạng thái backlog + cột Hồ sơ (feature mới người dùng xác nhận → thêm dòng kèm nguồn), §6 quy tắc vừa xác nhận, §8 thuật ngữ, §9 giả định, §10 câu hỏi mở. Thêm một dòng ngắn cuối `docs/project-log.md` và một dòng vào `docs/agent-runs.md` (không cần đọc cả file).
 
 ## 7. Báo cáo (bỏ mục trống)
 

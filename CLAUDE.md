@@ -4,7 +4,7 @@ Base Flutter **MVVM + Riverpod 3**. Nguồn sự thật về kỹ thuật của 
 
 ## Mỗi quy tắc một chỗ
 
-Ưu tiên **code > test > tài liệu**: máy kiểm được thì để test kiểm, cơ chế nằm ở doc comment — file này giữ điều bắt buộc biết và trỏ tới đó. Kỹ thuật, luật làm việc, Definition of Done → file này · mục tiêu, nghiệp vụ, quy ước dự án → `PROJECT.md` · bảng file test, cách viết test → `test/README.md` · lệnh chạy/build, bảng môi trường → `README.md` · trong `.claude/skills/`: cách các vai trao đổi, đồ thị bước, hợp đồng vòng lặp, nút → agent → `feature-team/team-handoffs.md` · cách review, bẫy đã gặp, review độc lập → `feature-team/review-guide.md` · bước riêng của skill → `<skill>/SKILL.md` · tra cứu khi setup / khi debug → `project-setup/setup-checklist.md` / `bugfix-team/diagnosis-guide.md` · việc, vùng ghi của một vai → `.claude/agents/<vai>.md` · kết quả từng lần chạy agent (để sửa agent) → `docs/agent-runs.md`. Chỗ khác chỉ dẫn link ("`CLAUDE.md` § Auth & token"), không chép lại; đổi quy tắc → sửa ở nguồn rồi grep xoá chỗ chép.
+Ưu tiên **code > test > tài liệu**: máy kiểm được thì để test kiểm, cơ chế nằm ở doc comment — file này giữ điều bắt buộc biết và trỏ tới đó. Kỹ thuật, luật làm việc, Definition of Done → file này · mục tiêu, nghiệp vụ, quy ước dự án → `PROJECT.md` · bảng file test, cách viết test → `test/README.md` · lệnh chạy/build, bảng môi trường → `README.md` · trong `.claude/skills/`: cách các vai trao đổi, đồ thị bước, hợp đồng vòng lặp, nút → agent → `feature-team/team-handoffs.md` · cách review, bẫy đã gặp, review độc lập → `feature-team/review-guide.md` · bước riêng của skill → `<skill>/SKILL.md` · tra cứu khi setup / khi debug → `project-setup/setup-checklist.md` / `bugfix-team/diagnosis-guide.md` · việc, vùng ghi của một vai → `.claude/agents/<vai>.md` · kết quả từng lần chạy agent (để sửa agent) → `docs/agent-runs.md` · spec + lịch sử làm/sửa của từng feature theo task ID → `docs/specs/<id>-<feature>.md` (cách ghi: `feature-team/team-handoffs.md` § Hồ sơ feature theo task ID). Chỗ khác chỉ dẫn link ("`CLAUDE.md` § Auth & token"), không chép lại; đổi quy tắc → sửa ở nguồn rồi grep xoá chỗ chép.
 
 ## Skills
 
@@ -57,7 +57,7 @@ make check   # kiểm format (chạy dart format lib test trước) + analyze --
 
 - Không sửa tay file sinh (`*.g.dart`, `*.freezed.dart`, `lib/resources/generated/**`). `build_runner` 2.16 đã bỏ `--delete-conflicting-outputs`.
 - Thêm/gỡ dependency bằng `flutter pub add/remove` (`pubspec.lock` được commit), không sửa tay `pubspec.yaml`.
-- CI (`.github/workflows/ci.yml`; push lên `main` và mọi PR): `make init`, `dart format lib test`, **fail nếu working tree đổi**, rồi `make check`. Trước khi commit: `make gen`, `make l10n`, `dart format lib test`.
+- CI (`.github/workflows/ci.yml`; push lên `main` và mọi PR): `make init`, `dart format lib test`, **fail nếu working tree đổi**, rồi `make check`; song song build APK release (`--flavor prod`) và iOS không ký. Trước khi commit: `make gen`, `make l10n`, `dart format lib test`.
 
 ### Môi trường
 

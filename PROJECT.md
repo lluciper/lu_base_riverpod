@@ -32,10 +32,10 @@ _(chưa có)_
 
 ## 4. Backlog feature
 
-| # | Feature / màn hình | Mô tả ngắn | Nguồn (mục tiêu/tài liệu) | Ưu tiên | Trạng thái |
-|---|---|---|---|---|---|
+| # | Feature / màn hình | Mô tả ngắn | Nguồn (mục tiêu/tài liệu) | Ưu tiên | Trạng thái | Hồ sơ |
+|---|---|---|---|---|---|---|
 
-Trạng thái: `todo` · `in-progress` · `done` · `blocked`.
+`#` = task ID (mã ticket nếu có). Trạng thái: `todo` · `in-progress` · `done` · `blocked`. Hồ sơ: `docs/specs/<id>-<feature>.md` — spec + lịch sử mọi lần làm/sửa (`team-handoffs.md` § Hồ sơ feature theo task ID).
 
 ## 5. Backend / API
 

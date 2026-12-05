@@ -58,6 +58,15 @@ Skill là **người điều phối**: giữ đồ thị, hỏi người dùng (
 - **Sổ chạy**: xong mỗi lần chạy, thêm một dòng vào `docs/agent-runs.md` (chuyển Opus, nút kiểm bắt được gì của agent nào, bài học); luật dùng sổ để sửa agent ở đầu file đó.
 - **Việc nhỏ** (luật 6) → người điều phối tự làm các nút, dùng file agent làm checklist (spec, thiết kế viết ngay trong câu trả lời); vẫn test đỏ trước và máy kiểm. Người điều phối không phải tác giả sản phẩm nút trước, nên tự soát được thiết kế và đặt chuỗi nguyên nhân cạnh diễn biến; diện rủi ro thì gọi reviewer.
 
+## Hồ sơ feature theo task ID
+
+Mỗi feature một file `docs/specs/<id>-<feature>.md` = spec (AC — hành vi đúng) + `## Lịch sử` (mọi lần đã làm). Lần sau làm tiếp hay sửa bug feature đó đọc hồ sơ trước, không phải dựng lại từ code và hội thoại cũ.
+- **ID**: mã task người dùng đưa (ticket `APP-12`, `1`…); không có → cột `#` của backlog `PROJECT.md` §4; feature mới chưa có dòng → số kế tiếp, chốt ở Chuẩn bị (dòng backlog thêm ở bước Cập nhật hồ sơ). `<feature>` kebab-case tiếng Anh (`1-notifications`); tra theo ID: `ls docs/specs/<id>-*.md` (tên file bắt đầu bằng ID — không grep số trần). Backlog cột **Hồ sơ** trỏ tới file.
+- **Đọc khi bắt đầu** (Chuẩn bị của cả hai skill): theo ID, hoặc `grep -ril '<tên màn / route / chuỗi hiển thị>' docs/specs`. Đọc AC + `sed -n '/^## Lịch sử/,$p' <file>`; đưa đường dẫn hồ sơ cho mọi agent của lần chạy. AC là nguồn của "mong đợi" khi báo lỗi; Lịch sử cho biết quyết định, giả định, nợ còn mở và chỗ đã sửa trước đó (bug quay lại chỗ cũ → nói rõ trong chuỗi nguyên nhân).
+- **Ghi khi xong** (người điều phối, bước Cập nhật hồ sơ): thêm **một dòng** cuối `## Lịch sử` (chưa có → tạo heading + dòng tiêu đề bảng ở cuối file), mỗi ô ≤ 2 câu, trỏ `file`/AC, không chép log:
+  `| Ngày | Task | Loại (feature · đổi hành vi · bug) | Đã làm · quyết định | File chính · test | Còn mở |` — bug ghi triệu chứng → gốc (`file:dòng`) → cách sửa; "Còn mở": giả định chờ xác nhận, `shortcut:`, việc hẹn sau.
+- Đổi hành vi → spec-analyst sửa AC tại chỗ, Lịch sử ghi AC nào đổi và vì sao. Bug lộ edge case chưa có AC → thêm AC nguồn `Bug <id>`. Bug ở feature chưa có hồ sơ → tạo file chỉ có tiêu đề + Lịch sử (AC bổ sung khi feature được làm tiếp). Lỗi hạ tầng không thuộc feature nào (`core/`, `data/services/`) → chỉ `docs/project-log.md`.
+
 ## Mẫu bàn giao
 
 ### 1. Spec — BA → DEV, QA

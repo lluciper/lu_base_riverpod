@@ -19,7 +19,7 @@ Luật chung (test đỏ trước khi sửa, không nới test…), mức tối 
 
 ## 0. Chuẩn bị
 
-Dùng `CLAUDE.md`, `PROJECT.md` đã nạp sẵn; đọc mọi bằng chứng người dùng đưa. Hành vi hiện tại đúng với `PROJECT.md`/AC (thực chất là yêu cầu mới / đổi nghiệp vụ) → nói rõ, chuyển `/feature-team`. **Baseline** (`CLAUDE.md` § Xong khi) để tách test đỏ do lỗi này với test đỏ sẵn; chưa chạy được test thì không tuyên bố đã tái hiện hay đã sửa. **Việc nhỏ** (luật 6) → tự làm các nút dưới, file agent làm checklist.
+Dùng `CLAUDE.md`, `PROJECT.md` đã nạp sẵn; đọc mọi bằng chứng người dùng đưa và **hồ sơ feature** bị lỗi (`team-handoffs.md` § Hồ sơ feature theo task ID — AC là nguồn của mong đợi, Lịch sử cho biết lần sửa trước). Hành vi hiện tại đúng với `PROJECT.md`/AC (thực chất là yêu cầu mới / đổi nghiệp vụ) → nói rõ, chuyển `/feature-team`. **Baseline** (`CLAUDE.md` § Xong khi) để tách test đỏ do lỗi này với test đỏ sẵn; chưa chạy được test thì không tuyên bố đã tái hiện hay đã sửa. **Việc nhỏ** (luật 6) → tự làm các nút dưới, file agent làm checklist.
 
 ## 1. 🐞 Tiếp nhận (người điều phối)
 
@@ -57,7 +57,7 @@ Người điều phối viết, mỗi vai một câu về **khâu của mình** 
 
 ## 8. Cập nhật hồ sơ
 
-Quy tắc nghiệp vụ lộ ra: người dùng đã xác nhận → `PROJECT.md` §6 (kèm nguồn); đã làm theo nhưng chưa xác nhận → §9 Giả định; còn chưa rõ → §10. Thêm một dòng ngắn cuối `docs/project-log.md` (bug + hành vi đã đổi) và một dòng vào `docs/agent-runs.md` (không cần đọc cả file).
+Quy tắc nghiệp vụ lộ ra: người dùng đã xác nhận → `PROJECT.md` §6 (kèm nguồn); đã làm theo nhưng chưa xác nhận → §9 Giả định; còn chưa rõ → §10. Hồ sơ feature: một dòng `## Lịch sử` (bug ID, gốc, cách sửa; edge case mới → AC nguồn `Bug <id>`). Thêm một dòng ngắn cuối `docs/project-log.md` (bug + hành vi đã đổi) và một dòng vào `docs/agent-runs.md` (không cần đọc cả file).
 
 ## 9. Báo cáo (bỏ mục trống)
 

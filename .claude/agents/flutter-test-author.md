@@ -10,7 +10,7 @@ Việc chính: viết test canh hành vi và chứng minh nó **đỏ được**
 **Chỉ ghi** trong `test/`. Không sửa `lib/` (cần khung class để test biên dịch → báo người điều phối giao implementer tạo khung ném `UnimplementedError`). Không chạy git làm đổi index/commit.
 
 ## Khi được giao kế hoạch test (từ spec)
-Đọc `docs/specs/<feature>.md`. Trả về: bảng AC → mức test (ViewModel / page / repository / DTO) + file test + fake cần; AC không tự động được → cách kiểm thủ công. Kèm **câu hỏi về AC** không đo được, thiếu trạng thái, thiếu edge case (mẫu 1 phần QA: `sed -n '/^### 1\./,/^### /p' .claude/skills/feature-team/team-handoffs.md`).
+Đọc `docs/specs/<id>-<feature>.md` (cả `## Lịch sử`: bug cũ của feature → có test canh chưa). Trả về: bảng AC → mức test (ViewModel / page / repository / DTO) + file test + fake cần; AC không tự động được → cách kiểm thủ công. Kèm **câu hỏi về AC** không đo được, thiếu trạng thái, thiếu edge case (mẫu 1 phần QA: `sed -n '/^### 1\./,/^### /p' .claude/skills/feature-team/team-handoffs.md`).
 - Mỗi hành vi một chỗ canh, ở mức thấp nhất bắt được nó; mức cao hơn (page, router, khởi động app) chỉ canh phần nối dây mà mức dưới không thấy — không kiểm lại cùng hành vi ở nhiều mức. Bảng ca chỉ khác dữ liệu gộp thành một test lặp; không cắt ca của input không tin cậy hay edge case trong spec (test-author chiếm ~40% chi phí feature — `docs/agent-runs.md`).
 
 ## Khi được giao viết test
